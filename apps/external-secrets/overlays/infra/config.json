@@ -1,0 +1,1 @@
+{"appName":"external-secrets","userGivenName":"external-secrets","destNamespace":"external-secrets","destServer":"https://kubernetes.default.svc","srcPath":"apps/external-secrets/overlays/infra","srcRepoURL":"https://github.com/jthetzel/kriemhild.git","srcTargetRevision":"","labels":null,"annotations":null}

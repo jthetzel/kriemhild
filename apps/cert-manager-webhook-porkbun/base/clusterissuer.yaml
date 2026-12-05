@@ -1,5 +1,5 @@
-# Secret `porkbun-secret` (keys PORKBUN_API_KEY, PORKBUN_SECRET_API_KEY) is created out of band
-# in the cert-manager namespace; not stored in Git.
+# Secret `porkbun-secret` (keys PORKBUN_API_KEY, PORKBUN_SECRET_API_KEY) is synced from GCP Secret Manager
+# (kriemhild-certmanager-porkbun-api-credentials) by externalsecret.yaml; not stored in Git.
 apiVersion: cert-manager.io/v1
 kind: ClusterIssuer
 metadata:

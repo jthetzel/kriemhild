@@ -1,5 +1,6 @@
 resources:
   - clusterissuer.yaml
+  - externalsecret.yaml
 helmGlobals:
   # Chart is vendored (pabloa publishes no Helm repo); the default "charts/" dir is gitignored.
   chartHome: vendor
