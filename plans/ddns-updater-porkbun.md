@@ -26,7 +26,9 @@ Use the layout of `apps/hello-world/` and the ExternalSecret pattern in `apps/ar
   - `emptyDir` mounted at `/updater/data`, which holds the `updates.json` history. Losing that history on restart is acceptable.
   - Security context: `runAsUser/runAsGroup/fsGroup: 1000`, `runAsNonRoot`, `readOnlyRootFilesystem`, `allowPrivilegeEscalation: false`, drop ALL capabilities.
   - Resources: requests of 10m CPU and 16Mi memory, limit of 64Mi memory.
-  - No Service or HTTPRoute. The web UI on :8000 can be reached with `kubectl port-forward` when needed.
+  - `ROOT_URL=/ddns-updater` so the web UI is served under that path.
+- `apps/ddns-updater/base/service.yaml`: port 80 to container port 8000.
+- `apps/ddns-updater/base/httproute.yaml`: PathPrefix `/ddns-updater` on `home.daphnai.com`, attached to the `envoy-gateway` Gateway. The app redirects `/ddns-updater` to `/ddns-updater/` itself. Google sign-in comes from the Gateway-wide `gateway-oidc` SecurityPolicy.
 - `apps/ddns-updater/overlays/infra/kustomization.yaml`: `resources: [../../base]`.
 - `apps/ddns-updater/overlays/infra/config.json`: copy of `apps/hello-world/overlays/infra/config.json` with `appName`, `userGivenName`, `destNamespace` = `ddns-updater` and `srcPath` = `apps/ddns-updater/overlays/infra`. The infra project's ApplicationSet already sets `CreateNamespace=true` and automated sync (`projects/infra.yaml`).
 
@@ -38,5 +40,5 @@ Use the layout of `apps/hello-world/` and the ExternalSecret pattern in `apps/ar
 1. `kubectl kustomize apps/ddns-updater/overlays/infra` renders cleanly.
 2. After the user commits and pushes, check that Argo syncs the app: `kubectl -n ddns-updater get externalsecret,secret,pods`. The ExternalSecret should be `SecretSynced` and the pod should be Running.
 3. `kubectl -n ddns-updater logs deploy/ddns-updater` should show home.daphnai.com as up to date with 142.68.241.123.
-4. Optionally, `kubectl -n ddns-updater port-forward deploy/ddns-updater 8000` and open http://localhost:8000 to see the status table.
+4. Open https://home.daphnai.com/ddns-updater: after Google sign-in, the status table appears.
 5. `dig +short home.daphnai.com @1.1.1.1` still returns the current public IP.

@@ -34,6 +34,8 @@ spec:
             # compare against public DNS instead.
             - name: RESOLVER_ADDRESS
               value: 1.1.1.1:53
+            - name: ROOT_URL
+              value: /ddns-updater
             - name: LOG_LEVEL
               value: info
           ports:

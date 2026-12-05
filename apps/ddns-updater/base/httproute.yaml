@@ -1,0 +1,24 @@
+# Status page at https://home.daphnai.com/ddns-updater/. ddns-updater serves under
+# ROOT_URL=/ddns-updater and itself redirects /ddns-updater to /ddns-updater/.
+# Google sign-in comes from the Gateway-wide SecurityPolicy gateway-oidc
+# (apps/envoy-gateway/base/securitypolicy-externalsecret.yaml).
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: ddns-updater
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  parentRefs:
+    - name: envoy-gateway
+      namespace: envoy-gateway-system
+  hostnames:
+    - home.daphnai.com
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /ddns-updater
+      backendRefs:
+        - name: ddns-updater
+          port: 80
