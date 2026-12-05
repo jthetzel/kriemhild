@@ -44,7 +44,9 @@ Per CLAUDE.md, the first step of implementation is to copy this plan to `plans/h
     - `envFrom` Secret `homepage`, which supplies `HOMEPAGE_VAR_BESZEL_USERNAME` and
       `HOMEPAGE_VAR_BESZEL_PASSWORD`.
   - Port `http` 3000. Probes httpGet `/api/healthcheck`.
-  - Mounts: each ConfigMap key with `subPath` at `/app/config/<file>`, and an emptyDir at `/app/config/logs`.
+  - Mounts: a writable emptyDir at `/app/config` (pod `fsGroup: 1000`), with each ConfigMap key on top via
+    `subPath` at `/app/config/<file>`. Homepage copies a default for each config file it knows (e.g.
+    `proxmox.yaml`) on start and exits if `/app/config` is read-only.
   - Resources: requests 25m/128Mi, memory limit 512Mi.
 - `service.yaml`: ClusterIP port 80 → `http`.
 - `httproute.yaml`: `hostnames: [home.daphnai.com]`, one rule `PathPrefix /` → `homepage:80`. Gateway API

@@ -17,6 +17,8 @@ spec:
         runAsUser: 1000
         runAsGroup: 1000
         runAsNonRoot: true
+        # Makes the writable /app/config emptyDir group-owned by the app user.
+        fsGroup: 1000
         seccompProfile:
           type: RuntimeDefault
       containers:
@@ -52,7 +54,10 @@ spec:
             allowPrivilegeEscalation: false
             capabilities:
               drop: ["ALL"]
+          # /app/config must be writable: on start Homepage copies a default for every config
+          # file it knows (e.g. proxmox.yaml) that is missing. Our files sit on top via subPath.
           volumeMounts:
+            - { name: config-dir, mountPath: /app/config }
             - { name: config, mountPath: /app/config/kubernetes.yaml, subPath: kubernetes.yaml }
             - { name: config, mountPath: /app/config/settings.yaml, subPath: settings.yaml }
             - { name: config, mountPath: /app/config/widgets.yaml, subPath: widgets.yaml }
@@ -61,7 +66,6 @@ spec:
             - { name: config, mountPath: /app/config/docker.yaml, subPath: docker.yaml }
             - { name: config, mountPath: /app/config/custom.css, subPath: custom.css }
             - { name: config, mountPath: /app/config/custom.js, subPath: custom.js }
-            - { name: logs, mountPath: /app/config/logs }
           resources:
             requests:
               cpu: 25m
@@ -72,5 +76,5 @@ spec:
         - name: config
           configMap:
             name: homepage
-        - name: logs
+        - name: config-dir
           emptyDir: {}
