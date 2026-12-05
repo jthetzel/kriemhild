@@ -1,0 +1,51 @@
+# Google sign-in (OAuth client in GCP project daphnai) plus an email allowlist.
+# OIDC logs the user in; the JWT provider validates the Google ID token from the
+# cookie OIDC sets, and authorization allows only the listed emails.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: hello-world
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: hello-world
+  oidc:
+    provider:
+      issuer: https://accounts.google.com
+    clientID: CLIENT_ID_PLACEHOLDER.apps.googleusercontent.com
+    clientSecret:
+      name: hello-world-oidc-client
+    scopes: [openid, email, profile]
+    redirectURL: https://home.daphnai.com/hello-world/oauth2/callback
+    logoutPath: /hello-world/logout
+    cookieNames:
+      # Fixed name so the JWT provider below can read it.
+      idToken: hello-world-id-token
+    # EG encrypts token cookies by default; the JWT filter needs the plain ID token.
+    disableTokenEncryption: true
+  jwt:
+    providers:
+      - name: google
+        issuer: https://accounts.google.com
+        audiences:
+          - CLIENT_ID_PLACEHOLDER.apps.googleusercontent.com
+        remoteJWKS:
+          uri: https://www.googleapis.com/oauth2/v3/certs
+        extractFrom:
+          cookies:
+            - hello-world-id-token
+  authorization:
+    defaultAction: Deny
+    rules:
+      - name: allow-listed-emails
+        action: Allow
+        principal:
+          jwt:
+            provider: google
+            claims:
+              - name: email
+                values:
+                  - EMAIL_PLACEHOLDER
