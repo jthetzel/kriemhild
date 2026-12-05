@@ -8,6 +8,10 @@ spec:
   parentRefs:
     - name: envoy-gateway
       namespace: envoy-gateway-system
+  # Without a hostname the route lands only in the catch-all "*" virtual host on the
+  # plain-HTTP listener, which loses to the home.daphnai.com one other routes create.
+  hostnames:
+    - home.daphnai.com
   rules:
     - matches:
         - path:
