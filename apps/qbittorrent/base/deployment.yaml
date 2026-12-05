@@ -1,0 +1,112 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: qbittorrent
+spec:
+  replicas: 1
+  # One qBittorrent session over the hostPath state: never run two pods at once.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: qbittorrent
+  template:
+    metadata:
+      labels:
+        app: qbittorrent
+    spec:
+      initContainers:
+        # Writes the WebUI auth settings from git into qBittorrent.conf on every start.
+        # Requests from the pod network (only the Envoy proxy, see networkpolicy.yaml)
+        # skip qBittorrent's own login; Google sign-in at the gateway protects the route.
+        # Reverse-proxy support stays off: with it on, qBittorrent would check the
+        # X-Forwarded-For client IP against the whitelist instead of Envoy's pod IP.
+        - name: qbt-settings
+          image: busybox:1.37
+          securityContext:
+            runAsUser: 1000
+            runAsGroup: 1000
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          command:
+            - sh
+            - -c
+            - |
+              set -eu
+              conf=/config/qBittorrent/qBittorrent.conf
+              [ -f "$conf" ] || { mkdir -p "${conf%/*}"; : > "$conf"; }
+              sed -i \
+                -e '/^WebUI\\AuthSubnetWhitelistEnabled=/d' \
+                -e '/^WebUI\\AuthSubnetWhitelist=/d' \
+                -e '/^WebUI\\ReverseProxySupportEnabled=/d' \
+                "$conf"
+              grep -q '^\[Preferences\]$' "$conf" || printf '\n[Preferences]\n' >> "$conf"
+              sed -i \
+                -e '/^\[Preferences\]$/a WebUI\\AuthSubnetWhitelistEnabled=true' \
+                -e '/^\[Preferences\]$/a WebUI\\AuthSubnetWhitelist=10.42.0.0/24' \
+                -e '/^\[Preferences\]$/a WebUI\\ReverseProxySupportEnabled=false' \
+                "$conf"
+          volumeMounts:
+            - name: config
+              mountPath: /config
+      containers:
+        - name: qbittorrent
+          # linuxserver's s6 init starts as root and drops to PUID/PGID, so no runAsNonRoot.
+          image: lscr.io/linuxserver/qbittorrent:5.3.1_v2.1.3-ls491
+          env:
+            - name: PUID
+              value: "1000"
+            - name: PGID
+              value: "1000"
+            - name: UMASK
+              value: "002"
+            - name: TZ
+              value: America/St_Johns
+            - name: WEBUI_PORT
+              value: "8088"
+          ports:
+            - name: http
+              containerPort: 8088
+            # Peer port, as in the old docker-compose setup.
+            - name: peer-tcp
+              containerPort: 6881
+              hostPort: 6881
+              protocol: TCP
+            - name: peer-udp
+              containerPort: 6881
+              hostPort: 6881
+              protocol: UDP
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /
+              port: http
+            initialDelaySeconds: 30
+            periodSeconds: 30
+          volumeMounts:
+            - name: config
+              mountPath: /config
+            - name: data
+              mountPath: /data
+          resources:
+            requests:
+              cpu: 50m
+              memory: 256Mi
+            limits:
+              memory: 2Gi
+      # Host paths carried over from the docker-compose deployment (single-node cluster).
+      # /data matches the old mount, so the save paths stored in BT_backup still resolve.
+      volumes:
+        - name: config
+          hostPath:
+            path: /home/jthetzel/plex/config-qbittorrent
+            type: Directory
+        - name: data
+          hostPath:
+            path: /media/jthetzel/media
+            type: Directory
