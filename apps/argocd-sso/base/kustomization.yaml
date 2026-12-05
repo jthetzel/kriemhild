@@ -4,4 +4,3 @@ namespace: argocd
 resources:
   - externalsecret.yaml
   - httproute.yaml
-  - securitypolicy-externalsecret.yaml

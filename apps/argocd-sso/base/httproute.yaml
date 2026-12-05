@@ -1,14 +1,13 @@
 # argocd-server runs with server.rootpath=/argocd and server.insecure=true
-# (see manifests/kustomization.yaml); Envoy terminates TLS.
+# (see manifests/kustomization.yaml); Envoy terminates TLS. Google sign-in and the
+# email allowlist come from the Gateway-wide SecurityPolicy gateway-oidc
+# (apps/envoy-gateway/base/securitypolicy-externalsecret.yaml).
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
   name: argocd
   annotations:
     argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
-    # After the ExternalSecrets (wave 0) are Ready, i.e. after ESO has created the
-    # argocd-oidc SecurityPolicy, so the route is never exposed without it.
-    argocd.argoproj.io/sync-wave: "1"
 spec:
   parentRefs:
     - name: envoy-gateway
