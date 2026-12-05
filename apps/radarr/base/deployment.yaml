@@ -1,0 +1,76 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: radarr
+spec:
+  replicas: 1
+  # SQLite on a hostPath: never run two pods against the same database.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: radarr
+  template:
+    metadata:
+      labels:
+        app: radarr
+    spec:
+      containers:
+        - name: radarr
+          # hotio's s6 init starts as root and drops to PUID/PGID, so no runAsNonRoot.
+          image: ghcr.io/hotio/radarr:release-7.0.3.10918
+          env:
+            - name: PUID
+              value: "1000"
+            - name: PGID
+              value: "1000"
+            - name: UMASK
+              value: "002"
+            - name: TZ
+              value: America/St_Johns
+            # Servarr config overrides (they win over config.xml).
+            # Radarr serves under this prefix itself, so the HTTPRoute needs no rewrite.
+            - name: RADARR__SERVER__URLBASE
+              value: /radarr
+            # Google sign-in at the gateway protects the UI, and networkpolicy.yaml lets
+            # only the Envoy proxy in, so Radarr's own login is off.
+            - name: RADARR__AUTH__METHOD
+              value: External
+            - name: RADARR__AUTH__REQUIRED
+              value: DisabledForLocalAddresses
+          ports:
+            - name: http
+              containerPort: 7878
+          readinessProbe:
+            httpGet:
+              path: /radarr/ping
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /radarr/ping
+              port: http
+            initialDelaySeconds: 30
+            periodSeconds: 30
+          volumeMounts:
+            - name: config
+              mountPath: /config
+            - name: data
+              mountPath: /data
+          resources:
+            requests:
+              cpu: 50m
+              memory: 256Mi
+            limits:
+              memory: 1Gi
+      # Host paths carried over from the docker-compose deployment (single-node cluster).
+      # /data is the same mount qBittorrent uses, so imports can hardlink or move atomically.
+      volumes:
+        - name: config
+          hostPath:
+            path: /home/jthetzel/plex/config-radarr
+            type: Directory
+        - name: data
+          hostPath:
+            path: /media/jthetzel/media
+            type: Directory

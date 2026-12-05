@@ -1,0 +1,11 @@
+{
+  "appName": "radarr",
+  "userGivenName": "radarr",
+  "destNamespace": "radarr",
+  "destServer": "https://kubernetes.default.svc",
+  "srcPath": "apps/radarr/overlays/infra",
+  "srcRepoURL": "https://github.com/jthetzel/kriemhild.git",
+  "srcTargetRevision": "",
+  "labels": null,
+  "annotations": null
+}
