@@ -7,6 +7,14 @@ metadata:
   name: radarr
   annotations:
     argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+    # Listed on the Homepage dashboard (apps/homepage).
+    gethomepage.dev/enabled: "true"
+    gethomepage.dev/name: "Radarr"
+    gethomepage.dev/group: "Downloads"
+    gethomepage.dev/icon: "radarr.png"
+    gethomepage.dev/description: "Movie collection"
+    gethomepage.dev/href: "https://home.daphnai.com/radarr/"
+    gethomepage.dev/pod-selector: "app=radarr"
 spec:
   parentRefs:
     - name: envoy-gateway

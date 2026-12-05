@@ -8,6 +8,14 @@ metadata:
   name: ddns-updater
   annotations:
     argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+    # Listed on the Homepage dashboard (apps/homepage).
+    gethomepage.dev/enabled: "true"
+    gethomepage.dev/name: "DDNS Updater"
+    gethomepage.dev/group: "Infrastructure"
+    gethomepage.dev/icon: "ddns-updater.png"
+    gethomepage.dev/description: "Dynamic DNS for home.daphnai.com"
+    gethomepage.dev/href: "https://home.daphnai.com/ddns-updater/"
+    gethomepage.dev/pod-selector: "app=ddns-updater"
 spec:
   parentRefs:
     - name: envoy-gateway

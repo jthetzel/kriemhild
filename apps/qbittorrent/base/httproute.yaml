@@ -9,6 +9,14 @@ metadata:
   name: qbittorrent
   annotations:
     argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+    # Listed on the Homepage dashboard (apps/homepage).
+    gethomepage.dev/enabled: "true"
+    gethomepage.dev/name: "qBittorrent"
+    gethomepage.dev/group: "Downloads"
+    gethomepage.dev/icon: "qbittorrent.png"
+    gethomepage.dev/description: "Torrent client"
+    gethomepage.dev/href: "https://home.daphnai.com/qbittorrent/"
+    gethomepage.dev/pod-selector: "app=qbittorrent"
 spec:
   parentRefs:
     - name: envoy-gateway

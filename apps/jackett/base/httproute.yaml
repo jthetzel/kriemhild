@@ -8,6 +8,14 @@ metadata:
   name: jackett
   annotations:
     argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+    # Listed on the Homepage dashboard (apps/homepage).
+    gethomepage.dev/enabled: "true"
+    gethomepage.dev/name: "Jackett"
+    gethomepage.dev/group: "Downloads"
+    gethomepage.dev/icon: "jackett.png"
+    gethomepage.dev/description: "Torrent indexers"
+    gethomepage.dev/href: "https://home.daphnai.com/jackett/"
+    gethomepage.dev/pod-selector: "app=jackett"
 spec:
   parentRefs:
     - name: envoy-gateway

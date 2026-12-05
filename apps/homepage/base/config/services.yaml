@@ -1,0 +1,2 @@
+# Services come from gethomepage.dev/* annotations on each app's HTTPRoute (kubernetes.yaml).
+[]

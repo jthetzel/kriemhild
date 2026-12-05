@@ -9,6 +9,21 @@ metadata:
   name: beszel
   annotations:
     argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+    # Listed on the Homepage dashboard (apps/homepage).
+    gethomepage.dev/enabled: "true"
+    gethomepage.dev/name: "Beszel"
+    gethomepage.dev/group: "Infrastructure"
+    gethomepage.dev/icon: "beszel.png"
+    gethomepage.dev/description: "Server monitoring"
+    gethomepage.dev/href: "https://home.daphnai.com/beszel/"
+    gethomepage.dev/pod-selector: "app=beszel"
+    # Beszel widget: a hub superuser (HOMEPAGE_VAR_* from apps/homepage/base/externalsecret.yaml).
+    gethomepage.dev/widget.type: "beszel"
+    gethomepage.dev/widget.url: "http://beszel.beszel.svc.cluster.local"
+    gethomepage.dev/widget.version: "2"
+    gethomepage.dev/widget.systemId: "kriemhild"
+    gethomepage.dev/widget.username: "{{HOMEPAGE_VAR_BESZEL_USERNAME}}"
+    gethomepage.dev/widget.password: "{{HOMEPAGE_VAR_BESZEL_PASSWORD}}"
 spec:
   parentRefs:
     - name: envoy-gateway

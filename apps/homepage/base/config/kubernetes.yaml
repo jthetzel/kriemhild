@@ -1,0 +1,5 @@
+# Discover services from gethomepage.dev/* annotations on HTTPRoutes.
+mode: cluster
+gateway: true
+ingress: false
+traefik: false

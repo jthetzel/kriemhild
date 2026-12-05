@@ -24,6 +24,13 @@ spec:
             cidr: 10.42.0.1/32
         - ipBlock:
             cidr: 192.168.1.31/32
+        # Homepage's beszel widget (apps/homepage), which logs in as a hub superuser.
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: homepage
+          podSelector:
+            matchLabels:
+              app: homepage
       ports:
         - protocol: TCP
           port: 8090

@@ -7,6 +7,14 @@ metadata:
   name: plex
   annotations:
     argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+    # Listed on the Homepage dashboard (apps/homepage).
+    gethomepage.dev/enabled: "true"
+    gethomepage.dev/name: "Plex"
+    gethomepage.dev/group: "Media"
+    gethomepage.dev/icon: "plex.png"
+    gethomepage.dev/description: "Movies and TV"
+    gethomepage.dev/href: "https://plex.home.daphnai.com/"
+    gethomepage.dev/pod-selector: "app=plex"
 spec:
   parentRefs:
     - name: envoy-gateway
