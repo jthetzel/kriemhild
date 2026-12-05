@@ -84,7 +84,8 @@ The Beszel route also gets the widget annotations:
 - `widget.type: beszel`
 - `widget.url: http://beszel.beszel.svc.cluster.local`
 - `widget.version: "2"`
-- `widget.systemId: kriemhild`
+- `widget.systemId: mgr1jab8i6w0qqa`: the PocketBase record id of `kriemhild`. The widget filters on id,
+  not name.
 - `widget.username: "{{HOMEPAGE_VAR_BESZEL_USERNAME}}"`
 - `widget.password: "{{HOMEPAGE_VAR_BESZEL_PASSWORD}}"`
 

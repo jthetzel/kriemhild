@@ -21,7 +21,9 @@ metadata:
     gethomepage.dev/widget.type: "beszel"
     gethomepage.dev/widget.url: "http://beszel.beszel.svc.cluster.local"
     gethomepage.dev/widget.version: "2"
-    gethomepage.dev/widget.systemId: "kriemhild"
+    # PocketBase record id of the "kriemhild" system (the widget filters on id, not name).
+    # It changes if the system is deleted and the agent re-registers.
+    gethomepage.dev/widget.systemId: "mgr1jab8i6w0qqa"
     gethomepage.dev/widget.username: "{{HOMEPAGE_VAR_BESZEL_USERNAME}}"
     gethomepage.dev/widget.password: "{{HOMEPAGE_VAR_BESZEL_PASSWORD}}"
 spec:
