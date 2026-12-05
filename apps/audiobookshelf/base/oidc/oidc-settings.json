@@ -1,0 +1,19 @@
+{
+  "authActiveAuthMethods": ["local", "openid"],
+  "authOpenIDIssuerURL": "https://accounts.google.com",
+  "authOpenIDAuthorizationURL": "https://accounts.google.com/o/oauth2/v2/auth",
+  "authOpenIDTokenURL": "https://oauth2.googleapis.com/token",
+  "authOpenIDUserInfoURL": "https://openidconnect.googleapis.com/v1/userinfo",
+  "authOpenIDJwksURL": "https://www.googleapis.com/oauth2/v3/certs",
+  "authOpenIDLogoutURL": null,
+  "authOpenIDClientID": "3779889699-8dv0t8rcsb64gopd8s1n2fmsiuv2bshn.apps.googleusercontent.com",
+  "authOpenIDTokenSigningAlgorithm": "RS256",
+  "authOpenIDButtonText": "Login with Google",
+  "authOpenIDAutoLaunch": false,
+  "authOpenIDAutoRegister": false,
+  "authOpenIDMatchExistingBy": "email",
+  "authOpenIDMobileRedirectURIs": ["audiobookshelf://oauth"],
+  "authOpenIDSubfolderForRedirectURLs": "/audiobookshelf",
+  "authOpenIDGroupClaim": null,
+  "authOpenIDAdvancedPermsClaim": null
+}

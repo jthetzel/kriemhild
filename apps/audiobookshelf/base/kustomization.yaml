@@ -5,3 +5,10 @@ resources:
   - service.yaml
   - httproute.yaml
   - securitypolicy.yaml
+  - oidc/externalsecret.yaml
+  - oidc/job.yaml
+configMapGenerator:
+  - name: audiobookshelf-configure-oidc
+    files:
+      - oidc/configure-oidc.mjs
+      - oidc/oidc-settings.json

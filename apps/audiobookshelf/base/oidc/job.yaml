@@ -1,0 +1,59 @@
+# Pushes the OpenID Connect settings into Audiobookshelf after every Argo CD sync
+# (ABS keeps them in its database and has no env vars for them).
+# Settings: oidc-settings.json. Secrets: externalsecret.yaml.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: audiobookshelf-configure-oidc
+  annotations:
+    argocd.argoproj.io/hook: PostSync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+spec:
+  backoffLimit: 3
+  ttlSecondsAfterFinished: 86400
+  template:
+    spec:
+      restartPolicy: Never
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        runAsNonRoot: true
+      containers:
+        - name: configure-oidc
+          # Same image as the app: it has node, and the API matches its version.
+          image: ghcr.io/advplyr/audiobookshelf:2.38.0
+          command: ["node", "/scripts/configure-oidc.mjs"]
+          env:
+            - name: ABS_URL
+              value: http://audiobookshelf/audiobookshelf
+            - name: ABS_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: audiobookshelf-oidc
+                  key: api-key
+                  optional: true
+            - name: OIDC_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: audiobookshelf-oidc
+                  key: client-secret
+                  optional: true
+          volumeMounts:
+            - name: scripts
+              mountPath: /scripts
+              readOnly: true
+          securityContext:
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 64Mi
+            limits:
+              memory: 256Mi
+      volumes:
+        - name: scripts
+          configMap:
+            name: audiobookshelf-configure-oidc

@@ -63,3 +63,33 @@ Per CLAUDE.md, first copy this plan to `plans/audiobookshelf.md` in the repo. Do
 - `curl -sI https://home.daphnai.com/hello-world` still redirects to Google, so the opt-out applies only to ABS.
 - In a browser, log in with the existing ABS account. Libraries, progress and covers are present,
   and an audiobook plays. Then connect the mobile app to `https://home.daphnai.com/audiobookshelf`.
+
+## Addendum: Google sign-in inside Audiobookshelf, set from git
+ABS has no environment variables for OIDC. It keeps those settings in its database and changes
+them only through `PATCH /api/auth-settings`. An Argo CD **PostSync hook Job** applies them after
+every sync.
+
+- `apps/audiobookshelf/base/oidc/oidc-settings.json` holds the desired settings: the Google
+  endpoints spelled out (the API does no discovery), the shared OAuth client ID, local and openid
+  both enabled, auto-register off, match existing users by email, subfolder `/audiobookshelf`, and
+  mobile redirect `audiobookshelf://oauth`.
+- `oidc/configure-oidc.mjs` runs in the ABS image (it has node) and talks to the in-cluster Service.
+  It sends the PATCH and then reads the settings back with GET, because ABS silently skips values it
+  rejects. It exits 0 without changing anything when there is no API key yet (first deploy).
+- `oidc/externalsecret.yaml` builds Secret `audiobookshelf-oidc` from GSM:
+  - `client-secret` comes from the existing `kriemhild-oauth-client-secret`.
+  - `api-key` comes from the new `kriemhild-audiobookshelf-api-key`.
+- `oidc/job.yaml` is the hook (`BeforeHookCreation`). The script and settings reach it through a
+  hashed ConfigMap made by `configMapGenerator`.
+
+Bootstrap (user):
+1. On the shared OAuth client in the Google console, add the redirect URIs
+   `https://home.daphnai.com/audiobookshelf/auth/openid/callback` and
+   `https://home.daphnai.com/audiobookshelf/auth/openid/mobile-redirect`.
+2. After ABS is up, open Settings → Users and set your Google email on your user.
+   Then open Settings → API Keys and create a key for an admin user.
+3. `gcloud secrets create kriemhild-audiobookshelf-api-key --project=daphnai --data-file=-`
+4. Sync the app again from Argo CD to run the hook, and check the job logs.
+
+Settings only reach ABS on an Argo CD sync. A changed secret or a hand edit in the UI is not
+corrected until the next sync.
