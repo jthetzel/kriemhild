@@ -20,3 +20,64 @@ patches:
       - op: add
         path: /data/kustomize.buildOptions
         value: --enable-helm
+  # Serve Argo CD at https://home.daphnai.com/argocd/ behind Envoy, which terminates TLS
+  # and gates access with Google sign-in (see apps/argocd-sso). rootpath also sets
+  # basehref; /healthz stays at /. argocd-server reads these only at startup.
+  - target:
+      version: v1
+      kind: ConfigMap
+      name: argocd-cmd-params-cm
+    patch: |-
+      - op: add
+        path: /data
+        value:
+          server.insecure: "true"
+          server.rootpath: /argocd
+  # Argo CD SSO with the shared Google OAuth client (project daphnai). The email
+  # allowlist is enforced by Envoy, so every SSO user that gets through is admin.
+  # Lockout recovery: set admin.enabled to "true" with kubectl.
+  - target:
+      version: v1
+      kind: ConfigMap
+      name: argocd-cm
+    patch: |-
+      - op: add
+        path: /data/url
+        value: https://home.daphnai.com/argocd
+      - op: add
+        path: /data/admin.enabled
+        value: "false"
+      - op: add
+        path: /data/oidc.config
+        value: |
+          name: Google
+          issuer: https://accounts.google.com
+          clientID: 3779889699-8dv0t8rcsb64gopd8s1n2fmsiuv2bshn.apps.googleusercontent.com
+          clientSecret: $argocd-oidc-google:client-secret
+          requestedScopes: ["openid", "profile", "email"]
+  # Only Envoy may reach argocd-server. Argo CD accepts any Google account for SSO and
+  # the email allowlist lives in Envoy, so direct in-cluster access would bypass it.
+  # kubectl port-forward and kubelet probes are unaffected.
+  - target:
+      group: networking.k8s.io
+      version: v1
+      kind: NetworkPolicy
+      name: argocd-server-network-policy
+    patch: |-
+      - op: replace
+        path: /spec/ingress
+        value:
+          - from:
+              - namespaceSelector:
+                  matchLabels:
+                    kubernetes.io/metadata.name: envoy-gateway-system
+  - target:
+      version: v1
+      kind: ConfigMap
+      name: argocd-rbac-cm
+    patch: |-
+      - op: add
+        path: /data
+        value:
+          policy.default: role:admin
+          scopes: "[email]"

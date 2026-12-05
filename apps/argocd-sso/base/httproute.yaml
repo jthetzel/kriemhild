@@ -1,0 +1,36 @@
+# argocd-server runs with server.rootpath=/argocd and server.insecure=true
+# (see manifests/kustomization.yaml); Envoy terminates TLS.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: argocd
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+    # After the ExternalSecrets (wave 0) are Ready, i.e. after ESO has created the
+    # argocd-oidc SecurityPolicy, so the route is never exposed without it.
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  parentRefs:
+    - name: envoy-gateway
+      namespace: envoy-gateway-system
+  hostnames:
+    - home.daphnai.com
+  rules:
+    - matches:
+        - path:
+            type: Exact
+            value: /argocd
+      filters:
+        - type: RequestRedirect
+          requestRedirect:
+            path:
+              type: ReplaceFullPath
+              replaceFullPath: /argocd/
+            statusCode: 301
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /argocd/
+      backendRefs:
+        - name: argocd-server
+          port: 80
