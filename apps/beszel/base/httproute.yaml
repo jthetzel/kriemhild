@@ -1,0 +1,43 @@
+# UI at https://home.daphnai.com/beszel/. The hub has no base-path setting, so the
+# prefix is stripped here and APP_URL (hub-deployment.yaml) carries the public URL.
+# Google sign-in comes from the Gateway-wide SecurityPolicy gateway-oidc
+# (apps/envoy-gateway/base/securitypolicy-externalsecret.yaml), which also sets the
+# X-Kriemhild-Email header Beszel logs in with.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: beszel
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  parentRefs:
+    - name: envoy-gateway
+      namespace: envoy-gateway-system
+  hostnames:
+    - home.daphnai.com
+  rules:
+    # /beszel -> /beszel/, so relative asset paths resolve under the prefix.
+    - matches:
+        - path:
+            type: Exact
+            value: /beszel
+      filters:
+        - type: RequestRedirect
+          requestRedirect:
+            path:
+              type: ReplaceFullPath
+              replaceFullPath: /beszel/
+            statusCode: 301
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /beszel/
+      filters:
+        - type: URLRewrite
+          urlRewrite:
+            path:
+              type: ReplacePrefixMatch
+              replacePrefixMatch: /
+      backendRefs:
+        - name: beszel
+          port: 80

@@ -1,0 +1,11 @@
+{
+  "appName": "beszel",
+  "userGivenName": "beszel",
+  "destNamespace": "beszel",
+  "destServer": "https://kubernetes.default.svc",
+  "srcPath": "apps/beszel/overlays/infra",
+  "srcRepoURL": "https://github.com/jthetzel/kriemhild.git",
+  "srcTargetRevision": "",
+  "labels": null,
+  "annotations": null
+}

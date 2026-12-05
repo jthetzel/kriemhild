@@ -1,0 +1,70 @@
+# Reports the kriemhild host (CPU, memory, network, / and /media disks) and the
+# containers still on the host's Docker. It dials the hub over in-cluster WebSocket,
+# so it never goes through the gateway's Google sign-in.
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: beszel-agent
+spec:
+  selector:
+    matchLabels:
+      app: beszel-agent
+  template:
+    metadata:
+      labels:
+        app: beszel-agent
+    spec:
+      # Host network for host interface stats; still resolve cluster Services.
+      hostNetwork: true
+      dnsPolicy: ClusterFirstWithHostNet
+      containers:
+        - name: beszel-agent
+          image: henrygd/beszel-agent:0.21.2
+          env:
+            - name: HUB_URL
+              value: http://beszel.beszel.svc.cluster.local
+            - name: KEY
+              valueFrom:
+                secretKeyRef:
+                  name: beszel-agent
+                  key: KEY
+            - name: TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: beszel-agent
+                  key: TOKEN
+            # WebSocket only: don't listen on 45876 on the LAN.
+            - name: DISABLE_SSH
+              value: "true"
+            - name: DATA_DIR
+              value: /var/lib/beszel-agent
+          volumeMounts:
+            - name: docker-sock
+              mountPath: /var/run/docker.sock
+              readOnly: true
+            # Beszel picks up extra disks mounted under /extra-filesystems/<name>.
+            - name: media
+              mountPath: /extra-filesystems/media
+              readOnly: true
+            - name: data
+              mountPath: /var/lib/beszel-agent
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 128Mi
+      volumes:
+        - name: docker-sock
+          hostPath:
+            path: /var/run/docker.sock
+            type: Socket
+        - name: media
+          hostPath:
+            path: /media/jthetzel/media
+            type: Directory
+        # Agent fingerprint, so the system keeps its identity across restarts.
+        - name: data
+          hostPath:
+            path: /var/lib/beszel-agent
+            type: DirectoryOrCreate

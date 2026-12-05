@@ -1,0 +1,65 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: beszel
+spec:
+  replicas: 1
+  # SQLite (PocketBase) on a hostPath: never run two pods against the same database.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: beszel
+  template:
+    metadata:
+      labels:
+        app: beszel
+    spec:
+      containers:
+        - name: beszel
+          image: henrygd/beszel:0.21.2
+          env:
+            # The hub serves at /; httproute.yaml strips the /beszel prefix.
+            - name: APP_URL
+              value: https://home.daphnai.com/beszel
+            # Log in as the Google user that gateway-oidc puts in this header
+            # (claimToHeaders in apps/envoy-gateway/base/securitypolicy-externalsecret.yaml).
+            # Only trusted from pod IPs; networkpolicy.yaml lets only Envoy and the agent in.
+            - name: TRUSTED_AUTH_HEADER
+              value: X-Kriemhild-Email
+            - name: TRUSTED_PROXY_IPS
+              value: 10.42.0.0/16
+            # Agents connect over WebSocket only.
+            - name: DISABLE_SSH
+              value: "true"
+            # The image is pinned; update it here.
+            - name: CHECK_UPDATES
+              value: "false"
+          ports:
+            - name: http
+              containerPort: 8090
+          readinessProbe:
+            httpGet:
+              path: /api/health
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /api/health
+              port: http
+            initialDelaySeconds: 30
+            periodSeconds: 30
+          volumeMounts:
+            - name: data
+              mountPath: /beszel_data
+          resources:
+            requests:
+              cpu: 25m
+              memory: 64Mi
+            limits:
+              memory: 256Mi
+      volumes:
+        - name: data
+          hostPath:
+            path: /home/jthetzel/plex/config-beszel
+            type: DirectoryOrCreate
