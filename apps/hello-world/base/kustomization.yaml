@@ -5,4 +5,4 @@ resources:
   - service.yaml
   - httproute.yaml
   - externalsecret.yaml
-  - securitypolicy.yaml
+  - securitypolicy-externalsecret.yaml
