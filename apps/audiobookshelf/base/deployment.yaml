@@ -1,0 +1,89 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: audiobookshelf
+spec:
+  replicas: 1
+  # SQLite on a hostPath: never run two pods against the same database.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: audiobookshelf
+  template:
+    metadata:
+      labels:
+        app: audiobookshelf
+    spec:
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        runAsNonRoot: true
+      containers:
+        - name: audiobookshelf
+          image: ghcr.io/advplyr/audiobookshelf:2.38.0
+          env:
+            - name: TZ
+              value: America/St_Johns
+            # The image defaults to 80, which a non-root user can't bind.
+            - name: PORT
+              value: "13378"
+            # ABS serves under this prefix itself, so the HTTPRoute needs no rewrite.
+            - name: ROUTER_BASE_PATH
+              value: /audiobookshelf
+            - name: CONFIG_PATH
+              value: /config
+            - name: METADATA_PATH
+              value: /metadata
+          ports:
+            - name: http
+              containerPort: 13378
+          readinessProbe:
+            httpGet:
+              path: /audiobookshelf/healthcheck
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /audiobookshelf/healthcheck
+              port: http
+            initialDelaySeconds: 30
+            periodSeconds: 30
+          volumeMounts:
+            - name: config
+              mountPath: /config
+            - name: metadata
+              mountPath: /metadata
+            - name: audiobooks
+              mountPath: /audiobooks
+            - name: podcasts
+              mountPath: /podcasts
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 50m
+              memory: 256Mi
+            limits:
+              memory: 1Gi
+      # Host paths carried over from the docker-compose deployment (single-node cluster).
+      volumes:
+        - name: config
+          hostPath:
+            path: /home/jthetzel/plex/config-audiobookshelf
+            type: Directory
+        - name: metadata
+          hostPath:
+            path: /media/jthetzel/media/metadata
+            type: Directory
+        - name: audiobooks
+          hostPath:
+            path: /media/jthetzel/media/audiobooks
+            type: Directory
+        - name: podcasts
+          hostPath:
+            path: /media/jthetzel/media/podcasts
+            type: Directory

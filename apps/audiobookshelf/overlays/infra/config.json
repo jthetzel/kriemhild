@@ -1,0 +1,11 @@
+{
+  "appName": "audiobookshelf",
+  "userGivenName": "audiobookshelf",
+  "destNamespace": "audiobookshelf",
+  "destServer": "https://kubernetes.default.svc",
+  "srcPath": "apps/audiobookshelf/overlays/infra",
+  "srcRepoURL": "https://github.com/jthetzel/kriemhild.git",
+  "srcTargetRevision": "",
+  "labels": null,
+  "annotations": null
+}
