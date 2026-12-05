@@ -1,0 +1,30 @@
+# Jackett's admin password is off (see deployment.yaml), so only the Envoy proxy and
+# Radarr may reach it.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: jackett
+spec:
+  podSelector:
+    matchLabels:
+      app: jackett
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: envoy-gateway-system
+          podSelector:
+            matchLabels:
+              gateway.envoyproxy.io/owning-gateway-name: envoy-gateway
+        # Radarr's Torznab indexers: jackett.jackett.svc.cluster.local:80/jackett/...
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: radarr
+          podSelector:
+            matchLabels:
+              app: radarr
+      ports:
+        - protocol: TCP
+          port: 9117

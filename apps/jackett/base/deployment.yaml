@@ -1,0 +1,94 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: jackett
+spec:
+  replicas: 1
+  # One instance over the hostPath config.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: jackett
+  template:
+    metadata:
+      labels:
+        app: jackett
+    spec:
+      initContainers:
+        # Writes settings from git into Jackett's ServerConfig.json on every start:
+        # - BasePathOverride: Jackett serves under /jackett itself, so the HTTPRoute needs no rewrite.
+        # - AdminPassword null: Google sign-in at the gateway protects the UI, and
+        #   networkpolicy.yaml lets only the Envoy proxy and Radarr in. The API still needs the API key.
+        # - UpdateDisabled: the image is pinned; update it here, not by self-update.
+        # Jackett writes the file pretty-printed, one key per line.
+        - name: jackett-settings
+          image: busybox:1.37
+          securityContext:
+            runAsUser: 1000
+            runAsGroup: 1000
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          command:
+            - sh
+            - -c
+            - |
+              set -eu
+              conf=/config/Jackett/ServerConfig.json
+              [ -f "$conf" ] || { echo "no $conf yet; Jackett will create it with defaults"; exit 0; }
+              sed -i -E \
+                -e 's#^( *"BasePathOverride": ).*,$#\1"/jackett",#' \
+                -e 's#^( *"AdminPassword": ).*,$#\1null,#' \
+                -e 's#^( *"UpdateDisabled": ).*,$#\1true,#' \
+                "$conf"
+          volumeMounts:
+            - name: config
+              mountPath: /config
+      containers:
+        - name: jackett
+          # linuxserver's s6 init starts as root and drops to PUID/PGID, so no runAsNonRoot.
+          image: lscr.io/linuxserver/jackett:v0.25.97-ls57
+          env:
+            - name: PUID
+              value: "1000"
+            - name: PGID
+              value: "1000"
+            - name: TZ
+              value: America/St_Johns
+            - name: AUTO_UPDATE
+              value: "false"
+          ports:
+            - name: http
+              containerPort: 9117
+          # Unauthenticated UI paths redirect, so probe the port instead.
+          readinessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: http
+            initialDelaySeconds: 30
+            periodSeconds: 30
+          volumeMounts:
+            - name: config
+              mountPath: /config
+            - name: data
+              mountPath: /data
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              memory: 512Mi
+      # Host paths carried over from the docker-compose deployment (single-node cluster).
+      volumes:
+        - name: config
+          hostPath:
+            path: /home/jthetzel/plex/config-jackett
+            type: Directory
+        - name: data
+          hostPath:
+            path: /media/jthetzel/media
+            type: Directory
