@@ -1,2 +1,21 @@
-# Services come from gethomepage.dev/* annotations on each app's HTTPRoute (kubernetes.yaml).
-[]
+# Most services come from gethomepage.dev/* annotations on each app's HTTPRoute
+# (kubernetes.yaml). Entries here need settings annotations can't express.
+- Infrastructure:
+    # The beszel widget checks `version === 2` (a number); an annotation would give "2"
+    # and fall back to the v1 login endpoint, which Beszel >= 0.9 doesn't have.
+    - Beszel:
+        icon: beszel.png
+        description: Server monitoring
+        href: https://home.daphnai.com/beszel/
+        namespace: beszel
+        app: beszel
+        podSelector: app=beszel
+        widget:
+          type: beszel
+          url: http://beszel.beszel.svc.cluster.local
+          version: 2
+          # Matched against the system's record id or name.
+          systemId: kriemhild
+          # A hub superuser (apps/homepage/base/externalsecret.yaml).
+          username: "{{HOMEPAGE_VAR_BESZEL_USERNAME}}"
+          password: "{{HOMEPAGE_VAR_BESZEL_PASSWORD}}"

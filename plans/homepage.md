@@ -73,24 +73,17 @@ On each route, add these annotations:
 | `apps/radarr/base/httproute.yaml` | Downloads | `/radarr/` | `app=radarr` |
 | `apps/qbittorrent/base/httproute.yaml` | Downloads | `/qbittorrent/` | `app=qbittorrent` |
 | `apps/jackett/base/httproute.yaml` | Downloads | `/jackett/` | `app=jackett` |
-| `apps/beszel/base/httproute.yaml` | Infrastructure | `/beszel/` | `app=beszel` |
 | `apps/argocd-sso/base/httproute.yaml` | Infrastructure | `/argocd/` | `app.kubernetes.io/name=argocd-server` |
 | `apps/ddns-updater/base/httproute.yaml` | Infrastructure | `/ddns-updater/` | `app=ddns-updater` |
 
 The hrefs are on `https://home.daphnai.com` unless the table gives a full URL. Icons come from the bundled
 dashboard-icons names (`plex.png`, `radarr.png`, ...). hello-world and oauth2 are not annotated.
 
-The Beszel route also gets the widget annotations:
-- `widget.type: beszel`
-- `widget.url: http://beszel.beszel.svc.cluster.local`
-- `widget.version: "2"`
-- `widget.systemId: mgr1jab8i6w0qqa`: the PocketBase record id of `kriemhild`. The widget filters on id,
-  not name.
-- `widget.username: "{{HOMEPAGE_VAR_BESZEL_USERNAME}}"`
-- `widget.password: "{{HOMEPAGE_VAR_BESZEL_PASSWORD}}"`
-
-If these annotations turn out not to accept username and password, move the Beszel entry to
-`config/services.yaml` and drop its annotations.
+The Beszel entry is not annotated. It lives in `config/services.yaml` with the widget
+(`type: beszel`, `url: http://beszel.beszel.svc.cluster.local`, `version: 2`, `systemId: kriemhild`, and
+`username`/`password` from `{{HOMEPAGE_VAR_BESZEL_*}}`). The widget checks `version === 2`, a number, and
+annotation values are always strings, so `"2"` fell back to the v1 login endpoint, which Beszel 0.21
+answers with 404. The widget matches `systemId` against the record id or name.
 
 **Edit `apps/beszel/base/networkpolicy.yaml`:** add a source for pods with `app: homepage` in the `homepage`
 namespace, for the widget.

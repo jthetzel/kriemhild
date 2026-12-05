@@ -3,29 +3,14 @@
 # Google sign-in comes from the Gateway-wide SecurityPolicy gateway-oidc
 # (apps/envoy-gateway/base/securitypolicy-externalsecret.yaml), which also sets the
 # X-Kriemhild-Email header Beszel logs in with.
+# Listed on Homepage from apps/homepage/base/config/services.yaml, not annotations: the
+# beszel widget needs a numeric `version: 2`, and annotation values are always strings.
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
   name: beszel
   annotations:
     argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
-    # Listed on the Homepage dashboard (apps/homepage).
-    gethomepage.dev/enabled: "true"
-    gethomepage.dev/name: "Beszel"
-    gethomepage.dev/group: "Infrastructure"
-    gethomepage.dev/icon: "beszel.png"
-    gethomepage.dev/description: "Server monitoring"
-    gethomepage.dev/href: "https://home.daphnai.com/beszel/"
-    gethomepage.dev/pod-selector: "app=beszel"
-    # Beszel widget: a hub superuser (HOMEPAGE_VAR_* from apps/homepage/base/externalsecret.yaml).
-    gethomepage.dev/widget.type: "beszel"
-    gethomepage.dev/widget.url: "http://beszel.beszel.svc.cluster.local"
-    gethomepage.dev/widget.version: "2"
-    # PocketBase record id of the "kriemhild" system (the widget filters on id, not name).
-    # It changes if the system is deleted and the agent re-registers.
-    gethomepage.dev/widget.systemId: "mgr1jab8i6w0qqa"
-    gethomepage.dev/widget.username: "{{HOMEPAGE_VAR_BESZEL_USERNAME}}"
-    gethomepage.dev/widget.password: "{{HOMEPAGE_VAR_BESZEL_PASSWORD}}"
 spec:
   parentRefs:
     - name: envoy-gateway
