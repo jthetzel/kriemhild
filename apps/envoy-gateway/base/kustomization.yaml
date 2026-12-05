@@ -3,6 +3,9 @@ kind: Kustomization
 resources:
   - gateway.yaml
   - certificate.yaml
+  - oidc-client-externalsecret.yaml
+  - securitypolicy-externalsecret.yaml
+  - oauth2-httproute.yaml
 helmCharts:
   - name: gateway-helm
     repo: oci://docker.io/envoyproxy

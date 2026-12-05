@@ -1,0 +1,41 @@
+# Route for the shared OIDC callback and logout (/oauth2/callback, /oauth2/logout).
+# Envoy's OAuth2 filter only runs on requests that match a route, so these paths need
+# one. The filter answers them itself; the 404 only shows for other /oauth2/ paths.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: HTTPRouteFilter
+metadata:
+  name: oauth2-not-found
+  namespace: envoy-gateway-system
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  directResponse:
+    statusCode: 404
+    contentType: text/plain
+    body:
+      type: Inline
+      inline: "not found\n"
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: oauth2
+  namespace: envoy-gateway-system
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  parentRefs:
+    - name: envoy-gateway
+  hostnames:
+    - home.daphnai.com
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /oauth2/
+      filters:
+        - type: ExtensionRef
+          extensionRef:
+            group: gateway.envoyproxy.io
+            kind: HTTPRouteFilter
+            name: oauth2-not-found
