@@ -1,0 +1,11 @@
+# The pod uses the host network, so the endpoint is <node IP>:32400.
+apiVersion: v1
+kind: Service
+metadata:
+  name: plex
+spec:
+  selector:
+    app: plex
+  ports:
+    - port: 80
+      targetPort: http

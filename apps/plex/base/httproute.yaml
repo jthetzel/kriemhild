@@ -1,0 +1,26 @@
+# Plex at https://plex.home.daphnai.com/. Plex has no base-path setting (its web app and
+# API use absolute paths), so it gets its own subdomain instead of home.daphnai.com/plex.
+# DNS (*.home.daphnai.com, kept by ddns-updater) and the TLS certificate already cover it.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: plex
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  parentRefs:
+    - name: envoy-gateway
+      namespace: envoy-gateway-system
+  hostnames:
+    - plex.home.daphnai.com
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      # No overall request timeout: direct play streams a whole file in one long response.
+      timeouts:
+        request: "0s"
+      backendRefs:
+        - name: plex
+          port: 80

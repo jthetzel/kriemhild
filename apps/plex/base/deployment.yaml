@@ -1,0 +1,84 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: plex
+spec:
+  replicas: 1
+  # SQLite on a hostPath, and port 32400 on the host: never run two pods at once.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: plex
+  template:
+    metadata:
+      labels:
+        app: plex
+    spec:
+      # As in docker-compose (network_mode: host): LAN discovery (GDM), direct LAN
+      # connections on <node>:32400, and the UPnP remote-access mapping all need the
+      # host network. NetworkPolicy does not apply to host-network pods.
+      hostNetwork: true
+      dnsPolicy: ClusterFirstWithHostNet
+      containers:
+        - name: plex
+          # The image's s6 init starts as root and drops to PLEX_UID/PLEX_GID.
+          image: plexinc/pms-docker:1.43.6.11212-fa660d0cd
+          env:
+            - name: TZ
+              value: America/St_Johns
+            - name: PLEX_UID
+              value: "1000"
+            - name: PLEX_GID
+              value: "1000"
+          # Privileged so the container may open the /dev/dri devices (Intel Quick Sync
+          # on renderD128); a hostPath mount alone is blocked by the device cgroup.
+          securityContext:
+            privileged: true
+          ports:
+            - name: http
+              containerPort: 32400
+          readinessProbe:
+            httpGet:
+              path: /identity
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /identity
+              port: http
+            initialDelaySeconds: 60
+            periodSeconds: 30
+          volumeMounts:
+            - name: config
+              mountPath: /config
+            - name: transcode
+              mountPath: /transcode
+            - name: data
+              mountPath: /data
+            - name: dri
+              mountPath: /dev/dri
+          resources:
+            requests:
+              cpu: 500m
+              memory: 1Gi
+            limits:
+              memory: 4Gi
+      # Host paths carried over from the docker-compose deployment (single-node cluster).
+      volumes:
+        - name: config
+          hostPath:
+            path: /home/jthetzel/plex/config
+            type: Directory
+        - name: transcode
+          hostPath:
+            path: /home/jthetzel/plex/transcode
+            type: Directory
+        - name: data
+          hostPath:
+            path: /media/jthetzel/media
+            type: Directory
+        - name: dri
+          hostPath:
+            path: /dev/dri
+            type: Directory
