@@ -1,9 +1,9 @@
 {
-  "appName": "jackett",
-  "userGivenName": "jackett",
-  "destNamespace": "jackett",
+  "appName": "qbittorrent",
+  "userGivenName": "qbittorrent",
+  "destNamespace": "qbittorrent",
   "destServer": "https://kubernetes.default.svc",
-  "srcPath": "apps/jackett/overlays/infra",
+  "srcPath": "apps/qbittorrent/overlays/home",
   "srcRepoURL": "https://github.com/jthetzel/kriemhild.git",
   "srcTargetRevision": "",
   "labels": null,

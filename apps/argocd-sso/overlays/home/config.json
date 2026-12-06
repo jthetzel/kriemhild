@@ -1,9 +1,9 @@
 {
-  "appName": "homepage",
-  "userGivenName": "homepage",
-  "destNamespace": "homepage",
+  "appName": "argocd-sso",
+  "userGivenName": "argocd-sso",
+  "destNamespace": "argocd",
   "destServer": "https://kubernetes.default.svc",
-  "srcPath": "apps/homepage/overlays/infra",
+  "srcPath": "apps/argocd-sso/overlays/home",
   "srcRepoURL": "https://github.com/jthetzel/kriemhild.git",
   "srcTargetRevision": "",
   "labels": null,

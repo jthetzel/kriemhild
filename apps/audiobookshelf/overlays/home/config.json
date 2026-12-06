@@ -1,9 +1,9 @@
 {
-  "appName": "envoy-gateway",
-  "userGivenName": "envoy-gateway",
-  "destNamespace": "envoy-gateway-system",
+  "appName": "audiobookshelf",
+  "userGivenName": "audiobookshelf",
+  "destNamespace": "audiobookshelf",
   "destServer": "https://kubernetes.default.svc",
-  "srcPath": "apps/envoy-gateway/overlays/infra",
+  "srcPath": "apps/audiobookshelf/overlays/home",
   "srcRepoURL": "https://github.com/jthetzel/kriemhild.git",
   "srcTargetRevision": "",
   "labels": null,

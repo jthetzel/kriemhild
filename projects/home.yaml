@@ -5,13 +5,13 @@ metadata:
     argocd.argoproj.io/sync-options: PruneLast=true
     argocd.argoproj.io/sync-wave: "-2"
   creationTimestamp: null
-  name: infra
+  name: home
   namespace: argocd
 spec:
   clusterResourceWhitelist:
   - group: '*'
     kind: '*'
-  description: infra project
+  description: home project
   destinations:
   - namespace: '*'
     server: '*'
@@ -30,13 +30,13 @@ metadata:
     argocd.argoproj.io/sync-options: PruneLast=true
     argocd.argoproj.io/sync-wave: "-1"
   creationTimestamp: null
-  name: infra
+  name: home
   namespace: argocd
 spec:
   generators:
   - git:
       files:
-      - path: apps/**/infra/config.json
+      - path: apps/**/home/config.json
       repoURL: https://github.com/jthetzel/kriemhild.git
       requeueAfterSeconds: 20
       revision: ""
@@ -68,7 +68,7 @@ spec:
         jsonPointers:
         - /status
         kind: Application
-      project: infra
+      project: home
       source:
         path: '{{ .srcPath }}'
         repoURL: '{{ .srcRepoURL }}'

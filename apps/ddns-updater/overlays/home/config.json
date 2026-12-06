@@ -1,9 +1,9 @@
 {
-  "appName": "qbittorrent",
-  "userGivenName": "qbittorrent",
-  "destNamespace": "qbittorrent",
+  "appName": "ddns-updater",
+  "userGivenName": "ddns-updater",
+  "destNamespace": "ddns-updater",
   "destServer": "https://kubernetes.default.svc",
-  "srcPath": "apps/qbittorrent/overlays/infra",
+  "srcPath": "apps/ddns-updater/overlays/home",
   "srcRepoURL": "https://github.com/jthetzel/kriemhild.git",
   "srcTargetRevision": "",
   "labels": null,

@@ -1,9 +1,9 @@
 {
-  "appName": "argocd-sso",
-  "userGivenName": "argocd-sso",
-  "destNamespace": "argocd",
+  "appName": "plex",
+  "userGivenName": "plex",
+  "destNamespace": "plex",
   "destServer": "https://kubernetes.default.svc",
-  "srcPath": "apps/argocd-sso/overlays/infra",
+  "srcPath": "apps/plex/overlays/home",
   "srcRepoURL": "https://github.com/jthetzel/kriemhild.git",
   "srcTargetRevision": "",
   "labels": null,
