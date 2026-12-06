@@ -1,0 +1,89 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: home-assistant
+spec:
+  replicas: 1
+  # SQLite recorder DB on a hostPath, and port 8123 on the host: never run two pods at once.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: home-assistant
+  template:
+    metadata:
+      labels:
+        app: home-assistant
+    spec:
+      # Like Plex: mDNS/SSDP discovery, HomeKit Bridge, Cast and other LAN integrations
+      # need the host network. HA is also on the LAN at 192.168.1.31:8123.
+      # NetworkPolicy does not apply to host-network pods.
+      hostNetwork: true
+      dnsPolicy: ClusterFirstWithHostNet
+      initContainers:
+        # Seed /config on first start only; afterwards HA (and its UI) own these files.
+        - name: seed-config
+          image: busybox:1.37.0
+          command:
+            - sh
+            - -c
+            - |
+              set -e
+              [ -f /config/configuration.yaml ] || cp /seed/configuration.yaml /config/configuration.yaml
+              for f in automations.yaml scripts.yaml scenes.yaml; do
+                [ -f "/config/$f" ] || touch "/config/$f"
+              done
+              mkdir -p /config/themes
+          volumeMounts:
+            - name: config
+              mountPath: /config
+            - name: seed
+              mountPath: /seed
+              readOnly: true
+      containers:
+        - name: home-assistant
+          # Runs as root, as upstream does. Not privileged: no USB radios on the host.
+          image: ghcr.io/home-assistant/home-assistant:2026.12.0
+          env:
+            - name: TZ
+              value: America/St_Johns
+          ports:
+            - name: http
+              containerPort: 8123
+          # TCP probes: / and /api/ need onboarding or auth.
+          readinessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: http
+            # The first start installs integration dependencies.
+            initialDelaySeconds: 120
+            periodSeconds: 30
+          volumeMounts:
+            - name: config
+              mountPath: /config
+            - name: localtime
+              mountPath: /etc/localtime
+              readOnly: true
+          resources:
+            requests:
+              cpu: 100m
+              memory: 512Mi
+            limits:
+              memory: 2Gi
+      # Single-node cluster: config lives on the host.
+      # For Bluetooth, mount /run/dbus read-only as well.
+      volumes:
+        - name: config
+          hostPath:
+            path: /home/jthetzel/homeassistant/config
+            type: DirectoryOrCreate
+        - name: seed
+          configMap:
+            name: home-assistant-seed
+        - name: localtime
+          hostPath:
+            path: /etc/localtime
+            type: File

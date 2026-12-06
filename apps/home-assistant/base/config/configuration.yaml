@@ -1,0 +1,22 @@
+# Seed config: the initContainer copies this to /config only if configuration.yaml is
+# missing there. After the first start the file on the host is the source of truth, and
+# changes here do not reach a running install.
+default_config:
+
+frontend:
+  themes: !include_dir_merge_named themes
+
+automation: !include automations.yaml
+script: !include scripts.yaml
+scene: !include scenes.yaml
+
+http:
+  # Requests arrive through the Envoy proxy pods. Without this, HA answers 400 to any
+  # request that carries X-Forwarded-For.
+  use_x_forwarded_for: true
+  trusted_proxies:
+    - 10.42.0.0/16 # k3s pod network
+
+homeassistant:
+  external_url: https://home-assistant.home.daphnai.com
+  internal_url: http://192.168.1.31:8123

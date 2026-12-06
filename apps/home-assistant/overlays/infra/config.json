@@ -1,0 +1,11 @@
+{
+  "appName": "home-assistant",
+  "userGivenName": "home-assistant",
+  "destNamespace": "home-assistant",
+  "destServer": "https://kubernetes.default.svc",
+  "srcPath": "apps/home-assistant/overlays/infra",
+  "srcRepoURL": "https://github.com/jthetzel/kriemhild.git",
+  "srcTargetRevision": "",
+  "labels": null,
+  "annotations": null
+}

@@ -1,0 +1,20 @@
+# Opts these routes out of the gateway-wide Google sign-in (gateway-oidc in
+# apps/envoy-gateway): a route-level SecurityPolicy replaces the Gateway-level one.
+# Home Assistant's own accounts protect it, and its companion apps can't do the Google
+# sign-in redirect. The redirect route is included so it doesn't prompt for Google first.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: home-assistant-no-sso
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: home-assistant
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: home-assistant-redirect
+  authorization:
+    defaultAction: Allow
