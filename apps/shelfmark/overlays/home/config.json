@@ -1,0 +1,11 @@
+{
+  "appName": "shelfmark",
+  "userGivenName": "shelfmark",
+  "destNamespace": "shelfmark",
+  "destServer": "https://kubernetes.default.svc",
+  "srcPath": "apps/shelfmark/overlays/home",
+  "srcRepoURL": "https://github.com/jthetzel/kriemhild.git",
+  "srcTargetRevision": "",
+  "labels": null,
+  "annotations": null
+}

@@ -1,0 +1,90 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: shelfmark
+spec:
+  replicas: 1
+  # SQLite on a hostPath: never run two pods against the same database.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: shelfmark
+  template:
+    metadata:
+      labels:
+        app: shelfmark
+    spec:
+      containers:
+        - name: shelfmark
+          image: ghcr.io/calibrain/shelfmark:v1.8.0
+          env:
+            # The image starts as root and drops to this user.
+            - name: PUID
+              value: "1000"
+            - name: PGID
+              value: "1000"
+            - name: TZ
+              value: America/St_Johns
+            # Shelfmark serves under this prefix itself, so the HTTPRoute needs no rewrite.
+            - name: URL_BASE
+              value: /shelfmark
+            # Built-in OIDC, using the shared Google OAuth client (see plans/shelfmark.md).
+            # Google has no groups claim, so roles are managed inside Shelfmark. Auto-provisioning is
+            # safe because the gateway SecurityPolicy already limits who can reach this route.
+            - name: AUTH_METHOD
+              value: oidc
+            - name: OIDC_DISCOVERY_URL
+              value: https://accounts.google.com/.well-known/openid-configuration
+            - name: OIDC_CLIENT_ID
+              value: 3779889699-8dv0t8rcsb64gopd8s1n2fmsiuv2bshn.apps.googleusercontent.com
+            - name: OIDC_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: shelfmark-oidc
+                  key: client-secret
+            - name: OIDC_SCOPES
+              value: openid,email,profile
+            - name: OIDC_USE_ADMIN_GROUP
+              value: "false"
+            - name: OIDC_AUTO_PROVISION
+              value: "true"
+            - name: OIDC_BUTTON_LABEL
+              value: Sign in with Google
+            - name: HIDE_LOCAL_AUTH
+              value: "true"
+          ports:
+            - name: http
+              containerPort: 8084
+          readinessProbe:
+            httpGet:
+              path: /shelfmark/api/health
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /shelfmark/api/health
+              port: http
+            initialDelaySeconds: 60
+            periodSeconds: 30
+          volumeMounts:
+            - name: config
+              mountPath: /config
+            - name: books
+              mountPath: /books
+          resources:
+            requests:
+              cpu: 100m
+              memory: 512Mi
+            limits:
+              # Direct Download runs Chromium.
+              memory: 2Gi
+      volumes:
+        - name: config
+          hostPath:
+            path: /home/jthetzel/plex/config-shelfmark
+            type: DirectoryOrCreate
+        - name: books
+          hostPath:
+            path: /media/jthetzel/media/books
+            type: DirectoryOrCreate

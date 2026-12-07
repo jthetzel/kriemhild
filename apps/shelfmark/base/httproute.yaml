@@ -1,0 +1,31 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: shelfmark
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+    # Listed on the Homepage dashboard (apps/homepage).
+    gethomepage.dev/enabled: "true"
+    gethomepage.dev/name: "Shelfmark"
+    gethomepage.dev/group: "Media"
+    gethomepage.dev/icon: "shelfmark.png"
+    gethomepage.dev/description: "Book search and downloads"
+    gethomepage.dev/href: "https://home.daphnai.com/shelfmark/"
+    gethomepage.dev/pod-selector: "app=shelfmark"
+spec:
+  parentRefs:
+    - name: envoy-gateway
+      namespace: envoy-gateway-system
+  hostnames:
+    - home.daphnai.com
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /shelfmark
+      # Release searches can run up to 300s (RELEASE_SEARCH_TIMEOUT).
+      timeouts:
+        request: 330s
+      backendRefs:
+        - name: shelfmark
+          port: 80
