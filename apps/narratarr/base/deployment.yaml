@@ -15,6 +15,9 @@ spec:
       labels:
         app: narratarr
     spec:
+      # A Service named narratarr would otherwise inject NARRATARR_PORT=tcp://..., which
+      # Narratarr reads as its own listen port and crashes.
+      enableServiceLinks: false
       containers:
         - name: narratarr
           # The entrypoint starts as root and drops to PUID/PGID, so no runAsNonRoot.
