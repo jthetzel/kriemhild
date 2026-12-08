@@ -1,5 +1,5 @@
 # qBittorrent skips its own login for the pod network (see the init container in
-# deployment.yaml), so only the Envoy proxy and Radarr may reach the WebUI/API.
+# deployment.yaml), so only the Envoy proxy, Radarr and Narratarr may reach the WebUI/API.
 # Peers may reach 6881.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -26,6 +26,12 @@ spec:
           podSelector:
             matchLabels:
               app: radarr
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: narratarr
+          podSelector:
+            matchLabels:
+              app: narratarr
       ports:
         - protocol: TCP
           port: 8088

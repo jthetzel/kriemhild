@@ -1,0 +1,22 @@
+# Only the Envoy proxy may reach Narratarr, so Google sign-in at the gateway can't be bypassed.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: narratarr
+spec:
+  podSelector:
+    matchLabels:
+      app: narratarr
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: envoy-gateway-system
+          podSelector:
+            matchLabels:
+              gateway.envoyproxy.io/owning-gateway-name: envoy-gateway
+      ports:
+        - protocol: TCP
+          port: 8080

@@ -1,0 +1,92 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: narratarr
+spec:
+  replicas: 1
+  # SQLite on a hostPath: never run two pods against the same database.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: narratarr
+  template:
+    metadata:
+      labels:
+        app: narratarr
+    spec:
+      containers:
+        - name: narratarr
+          # The entrypoint starts as root and drops to PUID/PGID, so no runAsNonRoot.
+          image: ghcr.io/narratarr/narratarr:0.9.10
+          env:
+            - name: PUID
+              value: "1000"
+            - name: PGID
+              value: "1000"
+            - name: TZ
+              value: America/St_Johns
+            # Only the nginx sidecar can reach it.
+            - name: NARRATARR_HOST
+              value: 127.0.0.1
+            - name: NARRATARR_HOSTS
+              value: home.daphnai.com
+            # The sidecar and the pod network (Envoy), so sign-in limits see the real client.
+            - name: NARRATARR_TRUSTED_PROXIES
+              value: 127.0.0.1,10.42.0.0/24
+            - name: NARRATARR_LIBRARY
+              value: /data/audiobooks
+          volumeMounts:
+            - name: config
+              mountPath: /config
+            - name: data
+              mountPath: /data
+          resources:
+            requests:
+              cpu: 50m
+              memory: 256Mi
+            limits:
+              memory: 1Gi
+        - name: nginx
+          image: nginxinc/nginx-unprivileged:1.29-alpine
+          ports:
+            - name: http
+              containerPort: 8080
+          # Both probes go through the sidecar, so they cover Narratarr too.
+          readinessProbe:
+            httpGet:
+              path: /narratarr/api/health
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /narratarr/api/health
+              port: http
+            initialDelaySeconds: 30
+            periodSeconds: 30
+          volumeMounts:
+            - name: nginx-config
+              mountPath: /etc/nginx/conf.d
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              memory: 128Mi
+      volumes:
+        - name: config
+          hostPath:
+            path: /home/jthetzel/plex/config-narratarr
+            type: DirectoryOrCreate
+        # The same /data mount qBittorrent uses, so its save paths resolve here.
+        - name: data
+          hostPath:
+            path: /media/jthetzel/media
+            type: Directory
+        - name: nginx-config
+          configMap:
+            name: narratarr-nginx
