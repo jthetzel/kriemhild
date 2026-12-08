@@ -1,0 +1,43 @@
+# Image pull credentials for the private Artifact Registry repo, with no stored key: ESO
+# exchanges an ar-puller token through Workload Identity Federation (the same pool as the
+# ClusterSecretStore) and impersonates kriemhild-ar-reader. Tokens last an hour.
+apiVersion: generators.external-secrets.io/v1alpha1
+kind: GCRAccessToken
+metadata:
+  name: artifact-registry
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  projectID: daphnai
+  auth:
+    workloadIdentityFederation:
+      audience: //iam.googleapis.com/projects/3779889699/locations/global/workloadIdentityPools/kriemhild/providers/kriemhild-k3s
+      gcpServiceAccountEmail: kriemhild-ar-reader@daphnai.iam.gserviceaccount.com
+      serviceAccountRef:
+        name: ar-puller
+        audiences:
+          - //iam.googleapis.com/projects/3779889699/locations/global/workloadIdentityPools/kriemhild/providers/kriemhild-k3s
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: artifact-registry
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  refreshInterval: 30m
+  target:
+    name: artifact-registry
+    creationPolicy: Owner
+    template:
+      type: kubernetes.io/dockerconfigjson
+      engineVersion: v2
+      data:
+        .dockerconfigjson: |
+          {"auths":{"northamerica-northeast1-docker.pkg.dev":{"auth":"{{ printf "%s:%s" .username .password | b64enc }}"}}}
+  dataFrom:
+    - sourceRef:
+        generatorRef:
+          apiVersion: generators.external-secrets.io/v1alpha1
+          kind: GCRAccessToken
+          name: artifact-registry

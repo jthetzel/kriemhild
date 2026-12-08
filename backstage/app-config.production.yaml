@@ -1,0 +1,7 @@
+# The gateway strips /backstage before requests reach the backend
+# (apps/backstage/base/httproute.yaml).
+app:
+  baseUrl: https://home.daphnai.com/backstage
+
+backend:
+  baseUrl: https://home.daphnai.com/backstage

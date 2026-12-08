@@ -1,0 +1,31 @@
+# Builds the kriemhild Backstage image and pushes it to Artifact Registry.
+#
+# By hand, from the repo root:
+#   gcloud builds submit backstage --config backstage/cloudbuild.yaml --project=daphnai \
+#     --substitutions=_TAG=$(date +%Y%m%d-%H%M)
+# From a push trigger, the tag is the short commit SHA.
+#
+# Deploying a new image means setting that tag in apps/backstage/overlays/home/kustomization.yaml.
+steps:
+  - id: build
+    name: gcr.io/cloud-builders/docker
+    # A trigger runs in the repo root, a manual submit in backstage/ itself.
+    entrypoint: bash
+    args:
+      - -c
+      - |
+        if [ -d backstage ]; then cd backstage; fi
+        docker build -t "${_IMAGE}:${_TAG}" .
+    env:
+      - DOCKER_BUILDKIT=1
+images:
+  - ${_IMAGE}:${_TAG}
+substitutions:
+  _IMAGE: northamerica-northeast1-docker.pkg.dev/${PROJECT_ID}/kriemhild/backstage
+  _TAG: ${SHORT_SHA}
+serviceAccount: projects/${PROJECT_ID}/serviceAccounts/kriemhild-cloudbuild@${PROJECT_ID}.iam.gserviceaccount.com
+timeout: 1800s
+options:
+  dynamicSubstitutions: true
+  logging: CLOUD_LOGGING_ONLY
+  machineType: E2_HIGHCPU_8

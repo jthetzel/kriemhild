@@ -1,0 +1,41 @@
+app:
+  title: kriemhild
+  baseUrl: http://localhost:7007
+  # Enables every plugin listed in packages/app/package.json.
+  packages: all
+  extensions:
+    # The catalog is the landing page.
+    - page:catalog:
+        config:
+          path: /
+
+organization:
+  name: kriemhild
+
+backend:
+  baseUrl: http://localhost:7007
+  listen: ':7007'
+  # Everything is rebuilt from the cluster after a restart, so nothing is kept on disk.
+  database:
+    client: better-sqlite3
+    connection: ':memory:'
+
+auth:
+  environment: production
+  providers:
+    google:
+      production:
+        # The shared kriemhild OAuth client (see apps/envoy-gateway).
+        clientId: 3779889699-8dv0t8rcsb64gopd8s1n2fmsiuv2bshn.apps.googleusercontent.com
+        clientSecret: ${AUTH_GOOGLE_CLIENT_SECRET}
+        signIn:
+          resolvers:
+            # Matches the User entities the httproutes module makes from ALLOWED_EMAILS.
+            - resolver: emailMatchingUserEntityProfileEmail
+
+catalog:
+  rules:
+    - allow: [Component, User, Group, Location]
+  providers:
+    httproutes:
+      allowedEmails: ${ALLOWED_EMAILS}

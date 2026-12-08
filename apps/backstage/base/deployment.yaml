@@ -1,0 +1,62 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backstage
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: backstage
+  template:
+    metadata:
+      labels:
+        app: backstage
+    spec:
+      serviceAccountName: backstage
+      enableServiceLinks: false
+      imagePullSecrets:
+        - name: artifact-registry
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: backstage
+          # Built from backstage/ by Cloud Build. The tag is set in the overlay.
+          image: northamerica-northeast1-docker.pkg.dev/daphnai/kriemhild/backstage
+          # AUTH_GOOGLE_CLIENT_SECRET and ALLOWED_EMAILS (externalsecret.yaml). Read at start,
+          # so restart the pod after changing the allowlist.
+          envFrom:
+            - secretRef:
+                name: backstage
+          ports:
+            - name: http
+              containerPort: 7007
+          startupProbe:
+            httpGet:
+              path: /.backstage/health/v1/liveness
+              port: http
+            periodSeconds: 5
+            failureThreshold: 30
+          readinessProbe:
+            httpGet:
+              path: /.backstage/health/v1/readiness
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /.backstage/health/v1/liveness
+              port: http
+            periodSeconds: 30
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 50m
+              memory: 384Mi
+            limits:
+              memory: 1Gi
