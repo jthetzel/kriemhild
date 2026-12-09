@@ -1,33 +1,104 @@
 # Adds a projected Kubernetes service account token to the controller the operator creates,
-# for the credential config in credentials/key.json (credential_source.file). Applied with
-# server-side apply, so Argo CD owns only the fields below and leaves the operator's alone.
-# The operator has no field for extra volumes. If it ever reverts this, the app goes
-# OutOfSync and Argo CD re-applies it.
-#
-# Until the operator has created the StatefulSet, this fails to apply; the next sync passes.
-apiVersion: apps/v1
-kind: StatefulSet
+# for the credential config in credentials/key.json (credential_source.file). The operator
+# has no field for extra volumes, and Argo CD can't manage a partial StatefulSet (its
+# server-side diff drops the fields the operator owns), so this CronJob patches it instead.
+# Patching is idempotent and a no-op once the volume exists; if the operator ever reverts it,
+# the next run (at most 5 minutes later) puts it back.
+apiVersion: v1
+kind: ServiceAccount
 metadata:
-  name: cnrm-controller-manager
+  name: token-mount
   namespace: cnrm-system
-  annotations:
-    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
-    argocd.argoproj.io/sync-wave: "2"
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: token-mount
+  namespace: cnrm-system
+rules:
+  - apiGroups: [apps]
+    resources: [statefulsets]
+    resourceNames: [cnrm-controller-manager]
+    verbs: [get, patch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: token-mount
+  namespace: cnrm-system
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: token-mount
+subjects:
+  - kind: ServiceAccount
+    name: token-mount
+    namespace: cnrm-system
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: token-mount
+  namespace: cnrm-system
 spec:
-  template:
+  schedule: "*/5 * * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
     spec:
-      containers:
-        - name: manager
-          volumeMounts:
-            - name: gcp-token
-              mountPath: /var/run/secrets/tokens/gcp
-              readOnly: true
-      volumes:
-        - name: gcp-token
-          projected:
-            sources:
-              - serviceAccountToken:
-                  # The Workload Identity Federation provider's audience (as in apps/external-secrets).
-                  audience: //iam.googleapis.com/projects/3779889699/locations/global/workloadIdentityPools/kriemhild/providers/kriemhild-k3s
-                  expirationSeconds: 3600
-                  path: token
+      backoffLimit: 1
+      template:
+        spec:
+          serviceAccountName: token-mount
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: patch
+              image: registry.k8s.io/kubectl:v1.36.0
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop: ["ALL"]
+              command:
+                - sh
+                - -c
+                - |
+                  set -eu
+                  if kubectl -n cnrm-system get statefulset cnrm-controller-manager \
+                      -o jsonpath='{.spec.template.spec.volumes[*].name}' | grep -qw gcp-token; then
+                    echo "token volume already present"
+                    exit 0
+                  fi
+                  # Strategic merge: volumes and containers merge by name, volumeMounts by mountPath.
+                  # The audience is the Workload Identity Federation provider's (as in apps/external-secrets).
+                  kubectl -n cnrm-system patch statefulset cnrm-controller-manager --field-manager=token-mount --patch '
+                  spec:
+                    template:
+                      spec:
+                        containers:
+                          - name: manager
+                            volumeMounts:
+                              - name: gcp-token
+                                mountPath: /var/run/secrets/tokens/gcp
+                                readOnly: true
+                        volumes:
+                          - name: gcp-token
+                            projected:
+                              sources:
+                                - serviceAccountToken:
+                                    audience: //iam.googleapis.com/projects/3779889699/locations/global/workloadIdentityPools/kriemhild/providers/kriemhild-k3s
+                                    expirationSeconds: 3600
+                                    path: token
+                  '
+                  echo "patched"
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 32Mi
+                limits:
+                  memory: 128Mi

@@ -1,5 +1,5 @@
 # Config Connector (KCC) in cluster mode, authenticating keylessly through the same Workload
-# Identity Federation pool as external-secrets: see token-mount.yaml and credentials/key.json.
+# Identity Federation pool as external-secrets: see token-mount.yaml (a CronJob that patches the controller) and credentials/key.json.
 # No kustomize `namespace:` here: the operator manifest carries its own namespaces.
 resources:
   - vendor/configconnector-operator.yaml
