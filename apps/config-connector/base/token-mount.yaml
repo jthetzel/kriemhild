@@ -1,0 +1,33 @@
+# Adds a projected Kubernetes service account token to the controller the operator creates,
+# for the credential config in credentials/key.json (credential_source.file). Applied with
+# server-side apply, so Argo CD owns only the fields below and leaves the operator's alone.
+# The operator has no field for extra volumes. If it ever reverts this, the app goes
+# OutOfSync and Argo CD re-applies it.
+#
+# Until the operator has created the StatefulSet, this fails to apply; the next sync passes.
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: cnrm-controller-manager
+  namespace: cnrm-system
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+    argocd.argoproj.io/sync-wave: "2"
+spec:
+  template:
+    spec:
+      containers:
+        - name: manager
+          volumeMounts:
+            - name: gcp-token
+              mountPath: /var/run/secrets/tokens/gcp
+              readOnly: true
+      volumes:
+        - name: gcp-token
+          projected:
+            sources:
+              - serviceAccountToken:
+                  # The Workload Identity Federation provider's audience (as in apps/external-secrets).
+                  audience: //iam.googleapis.com/projects/3779889699/locations/global/workloadIdentityPools/kriemhild/providers/kriemhild-k3s
+                  expirationSeconds: 3600
+                  path: token

@@ -1,0 +1,17 @@
+# Config Connector (KCC) in cluster mode, authenticating keylessly through the same Workload
+# Identity Federation pool as external-secrets: see token-mount.yaml and credentials/key.json.
+# No kustomize `namespace:` here: the operator manifest carries its own namespaces.
+resources:
+  - vendor/configconnector-operator.yaml
+  - configconnector.yaml
+  - token-mount.yaml
+secretGenerator:
+  # The `external_account` credential config the controller reads as its "key". It holds no
+  # secret, only the pool, provider, service account to impersonate, and the token file path.
+  - name: gsa-key
+    namespace: cnrm-system
+    files:
+      - key.json=credentials/key.json
+generatorOptions:
+  # The name must match credentialSecretName.
+  disableNameSuffixHash: true
