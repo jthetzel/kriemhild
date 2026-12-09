@@ -1,0 +1,26 @@
+# Builds the Backstage image on every push to main that touches backstage/ (tagged with the
+# short commit SHA, see backstage/cloudbuild.yaml). Reconciled by Config Connector
+# (apps/config-connector). The GitHub repo must be connected to Cloud Build first (console:
+# Cloud Build -> Triggers -> Connect repository, region global); until then this reports
+# "Repository mapping does not exist" and Config Connector keeps retrying.
+# A new image is only deployed by changing newTag in apps/backstage/overlays/home.
+apiVersion: cloudbuild.cnrm.cloud.google.com/v1beta1
+kind: CloudBuildTrigger
+metadata:
+  name: kriemhild-backstage
+  annotations:
+    cnrm.cloud.google.com/project-id: daphnai
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  location: global
+  description: Build the Backstage image on pushes to main
+  github:
+    owner: jthetzel
+    name: kriemhild
+    push:
+      branch: ^main$
+  includedFiles:
+    - backstage/**
+  filename: backstage/cloudbuild.yaml
+  serviceAccountRef:
+    external: projects/daphnai/serviceAccounts/kriemhild-cloudbuild@daphnai.iam.gserviceaccount.com

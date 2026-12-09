@@ -2,7 +2,7 @@
 # for the credential config in credentials/key.json (credential_source.file). The operator
 # has no field for extra volumes, and Argo CD can't manage a partial StatefulSet (its
 # server-side diff drops the fields the operator owns), so this CronJob patches it instead.
-# Patching is idempotent and a no-op once the volume exists; if the operator ever reverts it,
+# Patching is idempotent (a no-op once the volume exists); if the operator ever reverts it,
 # the next run (at most 5 minutes later) puts it back.
 apiVersion: v1
 kind: ServiceAccount
@@ -64,19 +64,19 @@ spec:
                 allowPrivilegeEscalation: false
                 capabilities:
                   drop: ["ALL"]
-              command:
-                - sh
-                - -c
+              # The image has no shell. Re-applying an identical patch changes nothing.
+              # Strategic merge: volumes and containers merge by name, volumeMounts by mountPath.
+              # The audience is the Workload Identity Federation provider's (as in apps/external-secrets).
+              command: [kubectl]
+              args:
+                - -n
+                - cnrm-system
+                - patch
+                - statefulset
+                - cnrm-controller-manager
+                - --field-manager=token-mount
+                - --patch
                 - |
-                  set -eu
-                  if kubectl -n cnrm-system get statefulset cnrm-controller-manager \
-                      -o jsonpath='{.spec.template.spec.volumes[*].name}' | grep -qw gcp-token; then
-                    echo "token volume already present"
-                    exit 0
-                  fi
-                  # Strategic merge: volumes and containers merge by name, volumeMounts by mountPath.
-                  # The audience is the Workload Identity Federation provider's (as in apps/external-secrets).
-                  kubectl -n cnrm-system patch statefulset cnrm-controller-manager --field-manager=token-mount --patch '
                   spec:
                     template:
                       spec:
@@ -94,8 +94,6 @@ spec:
                                     audience: //iam.googleapis.com/projects/3779889699/locations/global/workloadIdentityPools/kriemhild/providers/kriemhild-k3s
                                     expirationSeconds: 3600
                                     path: token
-                  '
-                  echo "patched"
               resources:
                 requests:
                   cpu: 10m

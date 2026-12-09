@@ -95,11 +95,12 @@ using it.
 - Push a change under `backstage/` and confirm a build starts, tagged with the commit's short SHA.
 
 ## Status and changes from the plan
-- **Changed (your choice):** KCC has no plain kustomize bundle (its non-operator bundle is a build template with
-  generated files missing), so `apps/config-connector/` installs the pinned operator (vendored, v1.162.0) in
-  cluster mode with `credentialSecretName: gsa-key`. The projected token volume is added to the operator's
-  StatefulSet by `token-mount.yaml`, a partial StatefulSet applied with server-side apply.
-- Done: section 1 (service account `kriemhild-config-connector`, grants, provider condition, credential config)
-  and `apps/config-connector/` written.
-- Next: you commit and push `apps/config-connector`; auth test (step 4); then `cloudbuildtrigger.yaml` and the
-  GitHub connection (section 4).
+- **Changed (your choice):** KCC has no plain kustomize bundle, so `apps/config-connector/` installs the pinned
+  operator (vendored, v1.162.0) in cluster mode with `credentialSecretName: gsa-key`. The projected token volume
+  is added to the operator's StatefulSet by a CronJob (`token-mount.yaml`): Argo CD's server-side diff can't
+  handle a partial StatefulSet, and the kubectl image has no shell.
+- Done: GCP setup; `apps/config-connector/` deployed and Synced; **keyless auth verified**: Config Connector
+  reached the Cloud Build API with the federated identity (a throwaway trigger got "Repository mapping does not
+  exist", Google's own response, and was deleted).
+- `apps/backstage/base/cloudbuildtrigger.yaml` written.
+- Next: you connect the repo in the console (section 4), then commit and push.

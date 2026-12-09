@@ -8,3 +8,4 @@ resources:
   - networkpolicy.yaml
   - externalsecret.yaml
   - registry-pull.yaml
+  - cloudbuildtrigger.yaml
