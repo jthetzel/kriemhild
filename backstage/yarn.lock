@@ -2197,17 +2197,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@backstage/plugin-app-module-user-settings@npm:^0.1.4":
-  version: 0.1.4
-  resolution: "@backstage/plugin-app-module-user-settings@npm:0.1.4"
-  dependencies:
-    "@backstage/frontend-plugin-api": "npm:^1.0.0"
-    "@backstage/plugin-signals-react": "npm:^0.0.28"
-    "@backstage/plugin-user-settings": "npm:^0.9.9"
-  checksum: 10c0/091a1c08a0f4c80308bd3965575df5b4a7b0831b49d5a5c9df6f245b0c2c2514053f90e97a1cbab6abf921d8c55cc27911d24515f7b3f6adb84d14c24a838217
-  languageName: node
-  linkType: hard
-
 "@backstage/plugin-app-node@npm:^0.1.51":
   version: 0.1.51
   resolution: "@backstage/plugin-app-node@npm:0.1.51"
@@ -2697,17 +2686,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@backstage/plugin-signals-node@npm:^0.2.7":
-  version: 0.2.7
-  resolution: "@backstage/plugin-signals-node@npm:0.2.7"
-  dependencies:
-    "@backstage/backend-plugin-api": "npm:^1.12.0"
-    "@backstage/plugin-events-node": "npm:^0.5.0"
-    "@backstage/types": "npm:^1.2.2"
-  checksum: 10c0/7e1dcd7f596f1704d21aaa2d6cf5debc2234dc20c9e1e9aa968e90f9e764a3409987359bbd8d3347dae9338099a774595c188a45ef6463321c1309be38a28ab2
-  languageName: node
-  linkType: hard
-
 "@backstage/plugin-signals-react@npm:^0.0.28":
   version: 0.0.28
   resolution: "@backstage/plugin-signals-react@npm:0.0.28"
@@ -2761,25 +2739,6 @@ __metadata:
     "@types/react":
       optional: true
   checksum: 10c0/88677c2c10350f1a570b78dca2e9e1622ca85b16241235d5cc6ee1dddc9f193a8864b767c18c1037b8442c5d172c866b7ea60757d5dce4542de0352275cfc216
-  languageName: node
-  linkType: hard
-
-"@backstage/plugin-user-settings-backend@npm:^0.4.9":
-  version: 0.4.9
-  resolution: "@backstage/plugin-user-settings-backend@npm:0.4.9"
-  dependencies:
-    "@backstage/backend-plugin-api": "npm:^1.12.0"
-    "@backstage/errors": "npm:^1.4.0"
-    "@backstage/plugin-auth-node": "npm:^0.7.8"
-    "@backstage/plugin-signals-node": "npm:^0.2.7"
-    "@backstage/plugin-user-settings-common": "npm:^0.1.0"
-    "@backstage/types": "npm:^1.2.2"
-    express: "npm:^4.22.0"
-    express-promise-router: "npm:^4.1.0"
-    knex: "npm:^3.0.0"
-    p-limit: "npm:^3.1.0"
-    zod: "npm:^3.25.76 || ^4.0.0"
-  checksum: 10c0/2006b72ff275d2e0db9d54901cede240043906cf9b8b73fddefafdb28fefd5d29244b665682488d688729b1339187bf31503a1e33ebd74a27072ec73a6acb4e0
   languageName: node
   linkType: hard
 
@@ -8319,7 +8278,6 @@ __metadata:
     "@backstage/core-plugin-api": "npm:^1.13.0"
     "@backstage/frontend-defaults": "npm:^0.5.8"
     "@backstage/frontend-plugin-api": "npm:^1.0.0"
-    "@backstage/plugin-app-module-user-settings": "npm:^0.1.4"
     "@backstage/plugin-app-react": "npm:^0.3.0"
     "@backstage/plugin-catalog": "npm:^2.1.0"
     "@backstage/plugin-org": "npm:^0.8.1"
@@ -8802,7 +8760,6 @@ __metadata:
     "@backstage/plugin-auth-backend-module-google-provider": "npm:^0.3.21"
     "@backstage/plugin-catalog-backend": "npm:^4.0.3"
     "@backstage/plugin-catalog-backend-module-logs": "npm:^0.1.28"
-    "@backstage/plugin-user-settings-backend": "npm:^0.4.9"
     "@internal/plugin-catalog-backend-module-httproutes": "workspace:^"
     app: "link:../app"
     better-sqlite3: "npm:^12.0.0"

@@ -21,7 +21,6 @@
     "@backstage/plugin-auth-backend-module-google-provider": "^0.3.21",
     "@backstage/plugin-catalog-backend": "^4.0.3",
     "@backstage/plugin-catalog-backend-module-logs": "^0.1.28",
-    "@backstage/plugin-user-settings-backend": "^0.4.9",
     "@internal/plugin-catalog-backend-module-httproutes": "workspace:^",
     "app": "link:../app",
     "better-sqlite3": "^12.0.0",
