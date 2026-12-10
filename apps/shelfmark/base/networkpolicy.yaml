@@ -1,0 +1,22 @@
+# Shelfmark authenticates with OIDC, but only the Envoy proxy needs to reach it.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: shelfmark
+spec:
+  podSelector:
+    matchLabels:
+      app: shelfmark
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: envoy-gateway-system
+          podSelector:
+            matchLabels:
+              gateway.envoyproxy.io/owning-gateway-name: envoy-gateway
+      ports:
+        - protocol: TCP
+          port: 8084

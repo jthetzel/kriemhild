@@ -32,6 +32,13 @@ spec:
           podSelector:
             matchLabels:
               app: narratarr
+        # Shelfmark's download client / Torznab source
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: shelfmark
+          podSelector:
+            matchLabels:
+              app: shelfmark
       ports:
         - protocol: TCP
           port: 8088

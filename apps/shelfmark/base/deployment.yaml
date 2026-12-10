@@ -72,6 +72,9 @@ spec:
               mountPath: /config
             - name: books
               mountPath: /books
+            # Same mount qBittorrent uses, so completed torrents can be imported.
+            - name: data
+              mountPath: /data
           resources:
             requests:
               cpu: 100m
@@ -88,3 +91,7 @@ spec:
           hostPath:
             path: /media/jthetzel/media/books
             type: DirectoryOrCreate
+        - name: data
+          hostPath:
+            path: /media/jthetzel/media
+            type: Directory
