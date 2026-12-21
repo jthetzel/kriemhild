@@ -18,8 +18,10 @@ spec:
   namespaceResourceWhitelist:
   - group: '*'
     kind: '*'
+  # Apps may only come from this repo. Helm charts inflated by kustomize (--enable-helm)
+  # aren't Argo CD sources, so they don't need listing.
   sourceRepos:
-  - '*'
+  - https://github.com/jthetzel/kriemhild.git
 status: {}
 
 ---

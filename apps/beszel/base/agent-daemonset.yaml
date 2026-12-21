@@ -38,10 +38,12 @@ spec:
               value: "true"
             - name: DATA_DIR
               value: /var/lib/beszel-agent
+            # The filtered socket from the docker-proxy sidecar, never the host's own.
+            - name: DOCKER_HOST
+              value: unix:///run/docker-proxy/docker.sock
           volumeMounts:
-            - name: docker-sock
-              mountPath: /var/run/docker.sock
-              readOnly: true
+            - name: docker-proxy
+              mountPath: /run/docker-proxy
             # Beszel picks up extra disks mounted under /extra-filesystems/<name>.
             - name: media
               mountPath: /extra-filesystems/media
@@ -54,7 +56,44 @@ spec:
               memory: 32Mi
             limits:
               memory: 128Mi
+        # Read-only access to the host's Docker. Mounting docker.sock readOnly doesn't stop
+        # API calls, so the raw socket would be root on the host. This proxy holds it and
+        # serves a filtered unix socket (no TCP port, which hostNetwork would put on the
+        # LAN) that allows only the GET calls the agent makes.
+        - name: docker-proxy
+          image: wollomatic/socket-proxy:1.14.0
+          args:
+            - -socketpath=/var/run/docker.sock
+            - -proxysocketendpoint=/run/docker-proxy/docker.sock
+            # Anchored with ^...$ by socket-proxy; the API version prefix is optional.
+            - -allowGET=(/v1\.[0-9]+)?/(_ping|version|info|containers/json|containers/[a-zA-Z0-9_.-]+/(json|stats|logs))
+            # Exit if Docker restarts under it, so the kubelet restarts the proxy.
+            - -watchdoginterval=300
+            - -stoponwatchdog
+          securityContext:
+            # Root only to open the host socket (root:docker 0660); no capabilities.
+            runAsUser: 0
+            runAsGroup: 0
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: docker-sock
+              mountPath: /var/run/docker.sock
+            - name: docker-proxy
+              mountPath: /run/docker-proxy
+          resources:
+            requests:
+              cpu: 5m
+              memory: 16Mi
+            limits:
+              memory: 64Mi
       volumes:
+        - name: docker-proxy
+          emptyDir:
+            medium: Memory
+            sizeLimit: 1Mi
         - name: docker-sock
           hostPath:
             path: /var/run/docker.sock

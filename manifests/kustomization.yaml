@@ -1,7 +1,9 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
-  - https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install.yaml
+  # Pinned: Argo CD applies this to itself, so an unpinned `stable` would roll out every upstream
+  # release unreviewed. Keep in step with bootstrap/applicationset-crd.
+  - https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.7/manifests/install.yaml
 
 patches:
   # the applicationsets CRD is too large for client-side apply; install it separately with --server-side
@@ -33,8 +35,9 @@ patches:
         value:
           server.insecure: "true"
           server.rootpath: /argocd
-  # Argo CD SSO with the shared Google OAuth client (project daphnai). The email
-  # allowlist is enforced by Envoy, so every SSO user that gets through is admin.
+  # Argo CD SSO with the shared Google OAuth client (project daphnai). Envoy enforces the
+  # email allowlist, and argocd-rbac-cm (rendered by apps/argocd-sso) grants admin only to
+  # those same emails, so any other signed-in Google account gets no access.
   # Lockout recovery: set admin.enabled to "true" with kubectl.
   - target:
       version: v1
@@ -71,13 +74,13 @@ patches:
               - namespaceSelector:
                   matchLabels:
                     kubernetes.io/metadata.name: envoy-gateway-system
-  - target:
-      version: v1
+  # argocd-rbac-cm is rendered by External Secrets from the GSM email allowlist
+  # (apps/argocd-sso/base/rbac-externalsecret.yaml), keeping the emails out of this public
+  # repo. Without it Argo CD has no policy and denies everyone, so a missing ConfigMap fails
+  # closed rather than making every signed-in user admin.
+  - patch: |-
+      $patch: delete
+      apiVersion: v1
       kind: ConfigMap
-      name: argocd-rbac-cm
-    patch: |-
-      - op: add
-        path: /data
-        value:
-          policy.default: role:admin
-          scopes: "[email]"
+      metadata:
+        name: argocd-rbac-cm

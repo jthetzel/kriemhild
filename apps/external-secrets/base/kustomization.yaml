@@ -9,11 +9,15 @@ helmCharts:
     includeCRDs: false
     valuesInline:
       installCRDs: true
-      # Lets ExternalSecrets render non-Secret resources. Used to build the hello-world
-      # SecurityPolicy so its email allowlist stays in GCP Secret Manager.
+      # Lets ExternalSecrets render non-Secret resources, so the email allowlist stays in GCP
+      # Secret Manager: the gateway SecurityPolicy (apps/envoy-gateway) and Argo CD's
+      # argocd-rbac-cm ConfigMap (apps/argocd-sso).
       genericTargets:
         enabled: true
         resources:
           - apiGroup: gateway.envoyproxy.io
             resources: [securitypolicies]
+            verbs: [get, list, watch, create, update, patch, delete]
+          - apiGroup: ""
+            resources: [configmaps]
             verbs: [get, list, watch, create, update, patch, delete]

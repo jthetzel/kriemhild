@@ -1,5 +1,5 @@
-# The hub trusts the X-Kriemhild-Email header (see hub-deployment.yaml), so only the
-# Envoy proxy and the host-network agent may reach it.
+# The hub trusts the X-Kriemhild-Email header from pod IPs (see hub-deployment.yaml), so
+# only Envoy, Homepage and the host-network agent may reach it.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -19,7 +19,8 @@ spec:
             matchLabels:
               gateway.envoyproxy.io/owning-gateway-name: envoy-gateway
         # The agent (agent-daemonset.yaml) runs with hostNetwork, so it arrives from the
-        # node: the cni0 bridge address or the node IP.
+        # node: the cni0 bridge address or the node IP. Neither is in TRUSTED_PROXY_IPS,
+        # so the hub ignores the email header from them (the agent uses its token).
         - ipBlock:
             cidr: 10.42.0.1/32
         - ipBlock:
