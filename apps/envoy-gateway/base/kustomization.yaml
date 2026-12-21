@@ -5,6 +5,7 @@ resources:
   - certificate.yaml
   - oidc-client-externalsecret.yaml
   - securitypolicy-externalsecret.yaml
+  - securitypolicy-default-deny.yaml
   - oauth2-httproute.yaml
 helmCharts:
   - name: gateway-helm

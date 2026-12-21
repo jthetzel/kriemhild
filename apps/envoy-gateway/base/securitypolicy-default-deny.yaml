@@ -1,0 +1,25 @@
+# Fail-closed fallback for the whole Gateway. The real policy, gateway-oidc (Google sign-in
+# plus email allowlist), is rendered by ESO from GCP Secret Manager
+# (securitypolicy-externalsecret.yaml) and targets each listener by sectionName. Envoy Gateway
+# applies the most specific policy, so gateway-oidc overrides this one whenever it exists.
+#
+# If gateway-oidc is missing (fresh bootstrap before ESO, Workload Identity or GSM work, a
+# GSM outage, or someone deletes it), this policy denies every request instead of leaving
+# Argo CD, qBittorrent, Radarr, Jackett, Beszel and the rest, which rely on gateway
+# sign-in, open to the internet.
+#
+# Route-level opt-outs (apps/plex, apps/home-assistant, apps/audiobookshelf) override both.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: gateway-default-deny
+  namespace: envoy-gateway-system
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: envoy-gateway
+  authorization:
+    defaultAction: Deny
