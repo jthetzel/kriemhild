@@ -18,8 +18,8 @@ directives. DetectionOnly logs a SQL injection probe (rule 942100) and returns 2
 Found in that test: with `On`, an `application/octet-stream` upload is blocked (rule 920420), so
 check content types before switching to blocking.
 
-Status: phase 1 is in the working tree. `envoyextensionpolicy-waf.yaml` is written but not yet
-listed in `kustomization.yaml`; add it for phase 2.
+Status (2026-12-25): phase 1 is deployed. The policy is listed in `kustomization.yaml`; commit and
+push, then run the phase 2 checks.
 
 ## Changes (all in `apps/envoy-gateway/base/`)
 

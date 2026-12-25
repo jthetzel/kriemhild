@@ -3,6 +3,7 @@ kind: Kustomization
 resources:
   - gateway.yaml
   - envoyproxy.yaml
+  - envoyextensionpolicy-waf.yaml
   - certificate.yaml
   - oidc-client-externalsecret.yaml
   - securitypolicy-externalsecret.yaml
