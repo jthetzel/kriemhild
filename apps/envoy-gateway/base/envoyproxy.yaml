@@ -1,0 +1,41 @@
+# Makes the Built On Envoy "composer" dynamic module, which holds the Coraza WAF, available to
+# the Envoy proxy. Attached to the GatewayClass in gateway.yaml; the WAF itself is configured
+# in envoyextensionpolicy-waf.yaml. composer must support the Envoy version that the
+# gateway-helm chart ships, so check both when upgrading either.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: EnvoyProxy
+metadata:
+  name: envoy-gateway
+  namespace: envoy-gateway-system
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  provider:
+    type: Kubernetes
+    kubernetes:
+      envoyDeployment:
+        pod:
+          volumes:
+            - name: composer
+              image:
+                # composer 0.18.0 (needs Envoy >= 1.39)
+                reference: ghcr.io/tetratelabs/built-on-envoy/composer:0.18.0@sha256:589944c5887e85620c202b2bb5cbd07814a6addfdedd0467e879184c41489827
+                pullPolicy: IfNotPresent
+        container:
+          env:
+            # The Go module passes pointers that Go's runtime check would reject.
+            - name: GODEBUG
+              value: cgocheck=0
+          volumeMounts:
+            - name: composer
+              mountPath: /etc/envoy/dynamic-modules
+              readOnly: true
+  dynamicModules:
+    - name: composer
+      source:
+        type: Local
+        local:
+          path: /etc/envoy/dynamic-modules/libcomposer.so
+      doNotClose: true
+      loadGlobally: false

@@ -1,0 +1,32 @@
+# Coraza WAF with the OWASP Core Rule Set on every route of envoy-gateway, detect-only: matches
+# are logged and nothing is blocked. Needs the composer module from envoyproxy.yaml.
+#
+# It runs after sign-in, so protected routes only show it signed-in requests; the public ones
+# (apps/plex, apps/home-assistant, apps/audiobookshelf) are inspected directly. WebSockets are
+# checked on headers only, request bodies up to 128 KiB, responses not at all.
+# Matched-rule log lines can include request data such as tokens.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: EnvoyExtensionPolicy
+metadata:
+  name: coraza-waf
+  namespace: envoy-gateway-system
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: envoy-gateway
+  dynamicModule:
+    - name: composer
+      filterName: coraza-waf
+      config:
+        log_to_envoy: true
+        directives:
+          - Include @coraza.conf
+          - SecRuleEngine DetectionOnly
+          - SecResponseBodyAccess Off
+          # The default is Reject at 128 KiB, which would endanger uploads.
+          - SecRequestBodyLimitAction ProcessPartial
+          - Include @crs-setup.conf
+          - Include @owasp_crs/*.conf
