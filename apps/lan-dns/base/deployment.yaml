@@ -1,0 +1,65 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: lan-dns
+spec:
+  replicas: 1
+  # One node and host ports: never run two pods at once.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: lan-dns
+  template:
+    metadata:
+      labels:
+        app: lan-dns
+    spec:
+      # Listens on the node's LAN address only (see Corefile), leaving systemd-resolved
+      # on 127.0.0.53 alone. NetworkPolicy does not apply to host-network pods.
+      hostNetwork: true
+      dnsPolicy: Default
+      automountServiceAccountToken: false
+      containers:
+        - name: coredns
+          image: coredns/coredns:1.14.7
+          args: ["-conf", "/etc/coredns/Corefile"]
+          ports:
+            - name: dns
+              containerPort: 53
+              protocol: UDP
+            - name: dns-tcp
+              containerPort: 53
+              protocol: TCP
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: 8181
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8053
+            initialDelaySeconds: 10
+          # Root with only NET_BIND_SERVICE: a non-root user can't bind port 53 on the
+          # host network while privilege escalation is disallowed.
+          securityContext:
+            runAsUser: 0
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+              add: ["NET_BIND_SERVICE"]
+          volumeMounts:
+            - name: corefile
+              mountPath: /etc/coredns
+              readOnly: true
+          resources:
+            requests:
+              cpu: 20m
+              memory: 32Mi
+            limits:
+              memory: 128Mi
+      volumes:
+        - name: corefile
+          configMap:
+            name: lan-dns

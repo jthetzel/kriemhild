@@ -1,0 +1,21 @@
+# Split DNS for the LAN: home.daphnai.com and its subdomains resolve to this host,
+# because the router has no hairpin NAT. Everything else is forwarded.
+.:53 {
+    bind 192.168.1.31
+    errors
+    health 192.168.1.31:8053
+    ready 192.168.1.31:8181
+    template IN A home.daphnai.com {
+        answer "{{ .Name }} 60 IN A 192.168.1.31"
+    }
+    # Empty answers, so clients never get a public address for these names. Other
+    # types (e.g. TXT for cert-manager's DNS-01 check) are forwarded.
+    template IN AAAA home.daphnai.com {
+        rcode NOERROR
+    }
+    template IN HTTPS home.daphnai.com {
+        rcode NOERROR
+    }
+    forward . 1.1.1.1 9.9.9.9
+    cache 300
+}
