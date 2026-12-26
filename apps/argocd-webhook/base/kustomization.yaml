@@ -1,0 +1,24 @@
+# GitHub push webhook for Argo CD, so pushes to main sync at once:
+# GitHub -> Cloud Run (argocd-webhook/, checks the signature) -> Envoy (admits only that
+# service's ID token) -> argocd-server (checks the signature again).
+#
+# The Cloud Run service must accept calls from GitHub, which can't sign in to Google. The org
+# policy iam.allowedPolicyMemberDomains rules out an allUsers binding, so the invoker check is
+# turned off by hand, once (Config Connector has no field for it):
+#   gcloud run services update kriemhild-argocd-webhook --region=northamerica-northeast1 \
+#     --project=daphnai --no-invoker-iam-check
+# If GitHub deliveries start failing with 403, run it again.
+#
+# Also set up by hand in project daphnai: the service account kriemhild-argocd-webhook, the
+# secret kriemhild-argocd-webhook-github-secret (readable by it), and for
+# kriemhild-config-connector: roles/run.developer, plus roles/iam.serviceAccountUser on that
+# service account.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: argocd
+resources:
+  - externalsecret.yaml
+  - httproute.yaml
+  - securitypolicy.yaml
+  - cloudbuildtrigger.yaml
+  - runservice.yaml

@@ -1,0 +1,35 @@
+# Replaces the gateway-wide Google sign-in (gateway-oidc) on the webhook route only: requires
+# a Google ID token in the Authorization header, issued to the forwarder's service account
+# for this URL. If this policy is missing, gateway-oidc applies again, so it fails closed.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: argocd-webhook
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: argocd-webhook
+  jwt:
+    providers:
+      - name: google
+        issuer: https://accounts.google.com
+        audiences:
+          # TARGET_URL in argocd-webhook/main.py.
+          - https://home.daphnai.com/argocd/api/webhook
+        remoteJWKS:
+          uri: https://www.googleapis.com/oauth2/v3/certs
+  authorization:
+    defaultAction: Deny
+    rules:
+      - name: allow-webhook-forwarder
+        action: Allow
+        principal:
+          jwt:
+            provider: google
+            claims:
+              - name: email
+                values:
+                  - kriemhild-argocd-webhook@daphnai.iam.gserviceaccount.com

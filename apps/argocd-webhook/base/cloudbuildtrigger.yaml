@@ -1,0 +1,23 @@
+# Builds the webhook forwarder image on every push to main that touches argocd-webhook/
+# (tagged with the short commit SHA, see argocd-webhook/cloudbuild.yaml).
+# A new image is only deployed by changing the tag in runservice.yaml.
+apiVersion: cloudbuild.cnrm.cloud.google.com/v1beta1
+kind: CloudBuildTrigger
+metadata:
+  name: kriemhild-argocd-webhook
+  annotations:
+    cnrm.cloud.google.com/project-id: daphnai
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  location: global
+  description: Build the Argo CD webhook forwarder on pushes to main
+  github:
+    owner: jthetzel
+    name: kriemhild
+    push:
+      branch: ^main$
+  includedFiles:
+    - argocd-webhook/**
+  filename: argocd-webhook/cloudbuild.yaml
+  serviceAccountRef:
+    external: projects/daphnai/serviceAccounts/kriemhild-cloudbuild@daphnai.iam.gserviceaccount.com

@@ -1,0 +1,36 @@
+# The webhook forwarder (argocd-webhook/) on Cloud Run. Its URL, for the GitHub webhook, is
+# status.uri. Public access is set by hand: see kustomization.yaml.
+apiVersion: run.cnrm.cloud.google.com/v1beta1
+kind: RunService
+metadata:
+  name: kriemhild-argocd-webhook
+  annotations:
+    cnrm.cloud.google.com/project-id: daphnai
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  location: northamerica-northeast1
+  projectRef:
+    external: projects/daphnai
+  ingress: INGRESS_TRAFFIC_ALL
+  template:
+    serviceAccountRef:
+      external: kriemhild-argocd-webhook@daphnai.iam.gserviceaccount.com
+    timeout: 30s
+    scaling:
+      maxInstanceCount: 2
+    containers:
+      - image: northamerica-northeast1-docker.pkg.dev/daphnai/kriemhild/argocd-webhook:20261226-1346
+        env:
+          - name: GITHUB_WEBHOOK_SECRET
+            valueSource:
+              secretKeyRef:
+                secretRef:
+                  external: projects/daphnai/secrets/kriemhild-argocd-webhook-github-secret
+                versionRef:
+                  # Bump after adding a secret version.
+                  external: "1"
+        resources:
+          cpuIdle: true
+          limits:
+            cpu: "1"
+            memory: 256Mi

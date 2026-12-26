@@ -1,0 +1,11 @@
+{
+  "appName": "argocd-webhook",
+  "userGivenName": "argocd-webhook",
+  "destNamespace": "argocd",
+  "destServer": "https://kubernetes.default.svc",
+  "srcPath": "apps/argocd-webhook/overlays/home",
+  "srcRepoURL": "https://github.com/jthetzel/kriemhild.git",
+  "srcTargetRevision": "",
+  "labels": null,
+  "annotations": null
+}

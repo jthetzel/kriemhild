@@ -1,0 +1,36 @@
+# Tests and builds the Argo CD webhook forwarder and pushes it to Artifact Registry.
+#
+# By hand, from the repo root:
+#   gcloud builds submit argocd-webhook --config argocd-webhook/cloudbuild.yaml --project=daphnai \
+#     --substitutions=_TAG=$(date +%Y%m%d-%H%M)
+# From a push trigger, the tag is the short commit SHA.
+#
+# Deploying a new image means setting that tag in apps/argocd-webhook/base/runservice.yaml.
+steps:
+  - id: test
+    name: python:3.13-slim
+    # A trigger runs in the repo root, a manual submit in argocd-webhook/ itself.
+    entrypoint: bash
+    args:
+      - -c
+      - |
+        if [ -d argocd-webhook ]; then cd argocd-webhook; fi
+        python3 -B -m unittest -v
+  - id: build
+    name: gcr.io/cloud-builders/docker
+    entrypoint: bash
+    args:
+      - -c
+      - |
+        if [ -d argocd-webhook ]; then cd argocd-webhook; fi
+        docker build -t "${_IMAGE}:${_TAG}" .
+images:
+  - ${_IMAGE}:${_TAG}
+substitutions:
+  _IMAGE: northamerica-northeast1-docker.pkg.dev/${PROJECT_ID}/kriemhild/argocd-webhook
+  _TAG: ${SHORT_SHA}
+serviceAccount: projects/${PROJECT_ID}/serviceAccounts/kriemhild-cloudbuild@${PROJECT_ID}.iam.gserviceaccount.com
+timeout: 600s
+options:
+  dynamicSubstitutions: true
+  logging: CLOUD_LOGGING_ONLY
