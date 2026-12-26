@@ -18,8 +18,9 @@ directives. DetectionOnly logs a SQL injection probe (rule 942100) and returns 2
 Found in that test: with `On`, an `application/octet-stream` upload is blocked (rule 920420), so
 check content types before switching to blocking.
 
-Status (2026-12-25): phase 1 is deployed. The policy is listed in `kustomization.yaml`; commit and
-push, then run the phase 2 checks.
+Status (2026-12-25): both phases are deployed. The policy is Accepted, and a SQL injection probe on
+Plex is logged (942100) without being blocked. Sign-in, Plex playback, the Home Assistant app and a
+large Audiobookshelf upload are still to be checked by hand.
 
 ## Changes (all in `apps/envoy-gateway/base/`)
 
