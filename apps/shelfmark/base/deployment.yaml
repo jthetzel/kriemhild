@@ -30,7 +30,7 @@ spec:
             - name: URL_BASE
               value: /shelfmark
             # Built-in OIDC, using the shared Google OAuth client (see plans/shelfmark.md).
-            # Google has no groups claim, so roles are managed inside Shelfmark. Auto-provisioning is
+            # Auto-provisioning is
             # safe because the gateway SecurityPolicy already limits who can reach this route.
             - name: AUTH_METHOD
               value: oidc
@@ -45,8 +45,17 @@ spec:
                   key: client-secret
             - name: OIDC_SCOPES
               value: openid,email,profile
+            # Google sends no groups, so the email claim stands in: the matching account is
+            # admin and every other account is a user, reset at each sign-in.
             - name: OIDC_USE_ADMIN_GROUP
-              value: "false"
+              value: "true"
+            - name: OIDC_GROUP_CLAIM
+              value: email
+            - name: OIDC_ADMIN_GROUP
+              valueFrom:
+                secretKeyRef:
+                  name: shelfmark-oidc
+                  key: admin-email
             - name: OIDC_AUTO_PROVISION
               value: "true"
             - name: OIDC_BUTTON_LABEL
