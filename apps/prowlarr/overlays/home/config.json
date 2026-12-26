@@ -1,0 +1,11 @@
+{
+  "appName": "prowlarr",
+  "userGivenName": "prowlarr",
+  "destNamespace": "prowlarr",
+  "destServer": "https://kubernetes.default.svc",
+  "srcPath": "apps/prowlarr/overlays/home",
+  "srcRepoURL": "https://github.com/jthetzel/kriemhild.git",
+  "srcTargetRevision": "",
+  "labels": null,
+  "annotations": null
+}

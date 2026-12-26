@@ -1,0 +1,66 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: prowlarr
+spec:
+  replicas: 1
+  # SQLite on a hostPath: never run two pods against the same database.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: prowlarr
+  template:
+    metadata:
+      labels:
+        app: prowlarr
+    spec:
+      containers:
+        - name: prowlarr
+          # linuxserver's s6 init starts as root and drops to PUID/PGID, so no runAsNonRoot.
+          image: lscr.io/linuxserver/prowlarr:3.2.1.5871-ls174
+          env:
+            - name: PUID
+              value: "1000"
+            - name: PGID
+              value: "1000"
+            - name: TZ
+              value: America/St_Johns
+            # Servarr config overrides (they win over config.xml).
+            # Prowlarr serves under this prefix itself, so the HTTPRoute needs no rewrite.
+            - name: PROWLARR__SERVER__URLBASE
+              value: /prowlarr
+            # Google sign-in at the gateway protects the UI, and networkpolicy.yaml limits
+            # who else can connect, so Prowlarr's own login is off.
+            - name: PROWLARR__AUTH__METHOD
+              value: External
+            - name: PROWLARR__AUTH__REQUIRED
+              value: DisabledForLocalAddresses
+          ports:
+            - name: http
+              containerPort: 9696
+          readinessProbe:
+            httpGet:
+              path: /prowlarr/ping
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /prowlarr/ping
+              port: http
+            initialDelaySeconds: 30
+            periodSeconds: 30
+          volumeMounts:
+            - name: config
+              mountPath: /config
+          resources:
+            requests:
+              cpu: 50m
+              memory: 256Mi
+            limits:
+              memory: 1Gi
+      volumes:
+        - name: config
+          hostPath:
+            path: /home/jthetzel/plex/config-prowlarr
+            type: DirectoryOrCreate

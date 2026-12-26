@@ -1,4 +1,5 @@
-# Radarr's own login is off (see deployment.yaml), so only the Envoy proxy may reach it.
+# Radarr's own login is off (see deployment.yaml), so only the Envoy proxy and
+# Prowlarr (indexer sync) may reach it.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -17,6 +18,12 @@ spec:
           podSelector:
             matchLabels:
               gateway.envoyproxy.io/owning-gateway-name: envoy-gateway
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: prowlarr
+          podSelector:
+            matchLabels:
+              app: prowlarr
       ports:
         - protocol: TCP
           port: 7878

@@ -1,0 +1,41 @@
+# Prowlarr's own login is off (see deployment.yaml), so only the Envoy proxy, Radarr,
+# Narratarr and Shelfmark may reach it.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: prowlarr
+spec:
+  podSelector:
+    matchLabels:
+      app: prowlarr
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: envoy-gateway-system
+          podSelector:
+            matchLabels:
+              gateway.envoyproxy.io/owning-gateway-name: envoy-gateway
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: radarr
+          podSelector:
+            matchLabels:
+              app: radarr
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: narratarr
+          podSelector:
+            matchLabels:
+              app: narratarr
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: shelfmark
+          podSelector:
+            matchLabels:
+              app: shelfmark
+      ports:
+        - protocol: TCP
+          port: 9696
