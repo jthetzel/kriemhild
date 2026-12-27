@@ -2,17 +2,19 @@
 # GitHub -> Cloud Run (argocd-webhook/, checks the signature) -> Envoy (admits only that
 # service's ID token) -> argocd-server (checks the signature again).
 #
-# The Cloud Run service must accept calls from GitHub, which can't sign in to Google. The org
-# policy iam.allowedPolicyMemberDomains rules out an allUsers binding, so the invoker check is
-# turned off by hand, once (Config Connector has no field for it):
-#   gcloud run services update kriemhild-argocd-webhook --region=northamerica-northeast1 \
-#     --project=daphnai --no-invoker-iam-check
-# If GitHub deliveries start failing with 403, run it again.
+# The Cloud Run service must accept calls from GitHub, which can't sign in to Google, so it
+# has an allUsers invoker binding. That needs the project-level override of the org policy
+# iam.allowedPolicyMemberDomains on daphnai (allValues: ALLOW, set by an org policy admin).
+# The binding was added by hand, once:
+#   gcloud run services add-iam-policy-binding kriemhild-argocd-webhook \
+#     --region=northamerica-northeast1 --project=daphnai --member=allUsers --role=roles/run.invoker
+# Keep the invoker IAM check on: with it off, Config Connector can't update the service.
 #
 # Also set up by hand in project daphnai: the service account kriemhild-argocd-webhook, the
 # secret kriemhild-argocd-webhook-github-secret (readable by it), and for
 # kriemhild-config-connector: roles/run.developer, plus roles/iam.serviceAccountUser on that
-# service account.
+# service account, and roles/artifactregistry.reader on the kriemhild repository (deploying an
+# image needs read access to it).
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: argocd

@@ -1,5 +1,6 @@
 # The webhook forwarder (argocd-webhook/) on Cloud Run. Its URL, for the GitHub webhook, is
-# status.uri. Public access is set by hand: see kustomization.yaml.
+# status.uri. The allUsers invoker binding is set by hand: see
+# kustomization.yaml.
 apiVersion: run.cnrm.cloud.google.com/v1beta1
 kind: RunService
 metadata:

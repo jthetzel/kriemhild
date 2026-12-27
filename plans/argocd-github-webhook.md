@@ -102,3 +102,16 @@ Remaining:
 3. Test that a Config Connector update keeps the check disabled (not yet verified): change something on the
    `RunService`, such as `maxInstanceCount`, and repeat the unsigned `curl`. 401 is good, 403 means it was reset.
 4. Add the webhook in GitHub, then run the Verification list.
+
+- **Missed in section 1:** Config Connector also needs `roles/artifactregistry.reader` on the `kriemhild`
+  repository to deploy the image. Added after the first sync failed with 403.
+- **Deployed and verified (2026-12-26):** unsigned requests get 401 from Cloud Run and from the gateway, `/argocd/`
+  still redirects, a signed ping returns 200 through to Argo CD, and `argocd-secret` kept its keys.
+- **Limitation found:** with the invoker check disabled, any real Config Connector update to the `RunService` fails
+  (`invoker_iam_disabled ... require run.services.setIamPolicy`). v1.163.0 and upstream master have no field for it.
+  Remaining: choose how to deploy future changes, then add the GitHub webhook and check a real push.
+- **Final access method (your choice):** project-level override of `iam.allowedPolicyMemberDomains` on `daphnai`
+  (`allValues: ALLOW`), an `allUsers` `roles/run.invoker` binding on this service (added by hand, so Config
+  Connector keeps only `run.developer`), and the invoker check back **on**. A Config Connector update then created
+  a new revision and access stayed. This replaces the disabled-check approach and its limitation above.
+  Remaining: add the GitHub webhook and check a real push.
