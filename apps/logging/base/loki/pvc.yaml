@@ -1,0 +1,15 @@
+# A PVC, not a hostPath like other apps: a hostPath directory would be root-owned, and loki
+# runs as non-root. Prune=false keeps the data if the app is removed; delete it by hand.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: loki
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false
+spec:
+  storageClassName: local-path
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 10Gi

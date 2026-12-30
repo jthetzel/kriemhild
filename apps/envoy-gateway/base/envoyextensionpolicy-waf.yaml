@@ -4,7 +4,8 @@
 # It runs after sign-in, so protected routes only show it signed-in requests; the public ones
 # (apps/plex, apps/home-assistant, apps/audiobookshelf) are inspected directly. WebSockets are
 # checked on headers only, request bodies up to 128 KiB, responses not at all.
-# Matched-rule log lines can include request data such as tokens.
+# Matched-rule log lines can include request data such as tokens. apps/logging collects them and
+# shows them in Grafana.
 apiVersion: gateway.envoyproxy.io/v1alpha1
 kind: EnvoyExtensionPolicy
 metadata:
@@ -22,11 +23,19 @@ spec:
       filterName: coraza-waf
       config:
         log_to_envoy: true
+        # Rule IDs per request, for waf_matched_rules in the access log (envoyproxy.yaml).
+        metadata:
+          matched_rules: true
         directives:
           - Include @coraza.conf
           - SecRuleEngine DetectionOnly
           - SecResponseBodyAccess Off
           # The default is Reject at 128 KiB, which would endanger uploads.
           - SecRequestBodyLimitAction ProcessPartial
+          # Off for Grafana (apps/logging), which needs sign-in anyway: searching the logs for an
+          # attack string would log a new match. The host check keeps /grafana/ on other hosts,
+          # such as Plex, inspected.
+          - SecRule REQUEST_HEADERS:Host "@streq home.daphnai.com" "id:10001,phase:1,pass,nolog,chain"
+          - SecRule REQUEST_URI "@beginsWith /grafana/" "ctl:ruleEngine=Off"
           - Include @crs-setup.conf
           - Include @owasp_crs/*.conf

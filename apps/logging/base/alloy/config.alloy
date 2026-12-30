@@ -1,0 +1,121 @@
+// Collects the Envoy proxy's log (access log, Coraza WAF matches, Envoy's own messages),
+// redacts credentials and sends it to Loki.
+
+logging {
+  level = "warn"
+}
+
+discovery.kubernetes "gateway" {
+  role = "pod"
+  namespaces {
+    names = ["envoy-gateway-system"]
+  }
+  selectors {
+    role  = "pod"
+    label = "gateway.envoyproxy.io/owning-gateway-name=envoy-gateway"
+  }
+}
+
+discovery.relabel "gateway" {
+  targets = discovery.kubernetes.gateway.targets
+
+  rule {
+    source_labels = ["__meta_kubernetes_pod_container_name"]
+    regex         = "envoy"
+    action        = "keep"
+  }
+  rule {
+    source_labels = ["__meta_kubernetes_namespace"]
+    target_label  = "namespace"
+  }
+  rule {
+    source_labels = ["__meta_kubernetes_pod_name"]
+    target_label  = "pod"
+  }
+  rule {
+    target_label = "job"
+    replacement  = "envoy"
+  }
+}
+
+loki.source.kubernetes "gateway" {
+  targets    = discovery.relabel.gateway.output
+  forward_to = [loki.process.envoy.receiver]
+}
+
+loki.process "envoy" {
+  forward_to = [loki.write.loki.receiver]
+
+  // Redact first, so nothing below can copy a credential. Everyone on the gateway's email
+  // allowlist can read these logs. Best effort: a rule's matched data can hold other request data.
+  // Query strings, in access log paths and WAF URIs:
+  stage.replace {
+    expression = "(?i)[?&](?:x-plex-token|token|access_token|refresh_token|id_token|api_?key|password|code|state)=([^&\\s\"\\\\]+)"
+    replace    = "REDACTED"
+  }
+  // Data matched by a WAF rule. The first part repeats a piece of the value, so both go:
+  //   [data "Matched Data: <piece> found within REQUEST_COOKIES:session: <value>"]
+  // A rule that matched in several places adds [data_match_1 "..."] and so on.
+  stage.replace {
+    expression = "(?i)\\[data(?:_match_\\d+)? \\\\\"(Matched Data: (?:[^\\]]|[^\"]\\]+)*? found within (?:REQUEST_COOKIES|(?:ARGS|ARGS_GET|ARGS_POST):(?:x-plex-token|token|access_token|refresh_token|id_token|api_?key|password|code|state):|REQUEST_HEADERS:(?:authorization|cookie|x-plex-token|x-api-key):)(?:[^\\]]|[^\"]\\]+)*?)\\\\\"\\](?: \\[severity |\\[msg_match_|\",\")"
+    replace    = "REDACTED"
+  }
+
+  // stream = access, waf or envoy. The only label added here: values that vary per request go to
+  // structured metadata, so the number of Loki streams stays small.
+  stage.static_labels {
+    values = { stream = "envoy" }
+  }
+
+  stage.match {
+    selector = "{job=\"envoy\"} |~ `^\\[[^\\]]+\\]\\[\\d+\\]\\[\\w+\\]\\[dynamic_modules\\] .*Coraza: `"
+
+    stage.static_labels {
+      values = { stream = "waf" }
+    }
+    stage.regex {
+      expression = "\\[id \\\\\"(?P<rule_id>\\d+)\\\\\"\\].*?\\[msg \\\\\"(?P<rule_msg>.*?)\\\\\"\\]"
+    }
+    stage.regex {
+      expression = "\\[hostname \\\\\"[^\"]*\"\\] \\[uri \\\\\"(?P<path>[^?\"\\\\]*).*?\\[unique_id \\\\\"(?P<request_id>[^\"\\\\]+)"
+    }
+    stage.regex {
+      expression = "\",\"severity\":\"(?P<severity>\\w+)\"\\}$"
+    }
+    stage.structured_metadata {
+      // request_id is the access log's x-request-id, so it links a match to its request.
+      // Coraza's own hostname field is the proxy's address, not the site, so it isn't kept.
+      values = { rule_id = "", rule_msg = "", severity = "", path = "", request_id = "" }
+    }
+  }
+
+  stage.match {
+    selector = "{job=\"envoy\"} |~ `^\\{`"
+
+    stage.static_labels {
+      values = { stream = "access" }
+    }
+    stage.json {
+      expressions = {
+        host              = "\":authority\"",
+        full_path         = "\"x-envoy-origin-path\"",
+        request_id        = "\"x-request-id\"",
+        status            = "response_code",
+        waf_matched_rules = "",
+      }
+    }
+    stage.regex {
+      source     = "full_path"
+      expression = "^(?P<path>[^?]*)"
+    }
+    stage.structured_metadata {
+      values = { host = "", path = "", status = "", waf_matched_rules = "", request_id = "" }
+    }
+  }
+}
+
+loki.write "loki" {
+  endpoint {
+    url = "http://loki.logging.svc.cluster.local:3100/loki/api/v1/push"
+  }
+}

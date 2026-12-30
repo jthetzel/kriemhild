@@ -1,0 +1,29 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - loki/deployment.yaml
+  - loki/pvc.yaml
+  - loki/service.yaml
+  - alloy/deployment.yaml
+  - alloy/rbac.yaml
+  - grafana/deployment.yaml
+  - grafana/pvc.yaml
+  - grafana/service.yaml
+  - httproute.yaml
+  - networkpolicy.yaml
+# Hashed names: a config change rolls the pod.
+configMapGenerator:
+  - name: loki
+    files:
+      - loki/loki.yaml
+  - name: alloy
+    files:
+      - alloy/config.alloy
+  - name: grafana
+    files:
+      - grafana/grafana.ini
+      - grafana/datasources.yaml
+      - grafana/dashboards.yaml
+  - name: grafana-dashboards
+    files:
+      - grafana/coraza-waf.json
