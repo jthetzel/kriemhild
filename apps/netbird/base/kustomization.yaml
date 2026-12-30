@@ -1,0 +1,18 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - externalsecret.yaml
+  - server-deployment.yaml
+  - dashboard-deployment.yaml
+  - service.yaml
+  - networkpolicy.yaml
+  # Enable these four together, only after the owner account exists: until then anyone who can
+  # reach /api/setup can claim the instance (plans/netbird.md, "Bring-up order").
+  # - httproute.yaml
+  # - securitypolicy.yaml
+  # - backendtrafficpolicy.yaml
+  # - envoyextensionpolicy.yaml
+configMapGenerator:
+  - name: netbird-server
+    files:
+      - config.yaml

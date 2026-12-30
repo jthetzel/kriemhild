@@ -1,0 +1,27 @@
+# NetBird combined server. The secrets are env vars from externalsecret.yaml, which override
+# server.authSecret, server.store.encryptionKey and server.auth.sessionCookieEncryptionKey.
+server:
+  listenAddress: ":8080"
+  exposedAddress: "https://netbird.home.daphnai.com:443"
+  # Not the default 3478: apps/unifi uses it on the host network.
+  stunPorts:
+    - 3479
+  metricsPort: 9090
+  healthcheckAddress: ":9000"
+  logLevel: "info"
+  logFile: "console"
+  dataDir: "/var/lib/netbird"
+  auth:
+    issuer: "https://netbird.home.daphnai.com/oauth2"
+    signKeyRefreshEnabled: true
+    dashboardRedirectURIs:
+      - "https://netbird.home.daphnai.com/nb-auth"
+      - "https://netbird.home.daphnai.com/nb-silent-auth"
+    cliRedirectURIs:
+      - "http://localhost:53000/"
+  reverseProxy:
+    # Pod network: Envoy.
+    trustedHTTPProxies:
+      - "10.42.0.0/16"
+  store:
+    engine: "sqlite"

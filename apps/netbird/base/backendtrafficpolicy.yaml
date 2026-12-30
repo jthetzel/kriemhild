@@ -1,0 +1,21 @@
+# NetBird clients hold these streams open indefinitely. Envoy would otherwise drop one that is
+# idle for 5 minutes.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: BackendTrafficPolicy
+metadata:
+  name: netbird-streams
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: netbird-ws
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: netbird-grpc
+  timeout:
+    http:
+      requestTimeout: 0s
+      maxStreamDuration: 0s
+      streamIdleTimeout: 0s

@@ -1,0 +1,93 @@
+# Management, signal, relay, STUN and the embedded login (Dex) in one process.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: netbird-server
+spec:
+  replicas: 1
+  # SQLite on a hostPath, and a host port: never run two pods at once.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: netbird-server
+  template:
+    metadata:
+      labels:
+        app: netbird-server
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      # The server calls its own public URL (health check, login), and the router has no
+      # hairpin NAT.
+      hostAliases:
+        - ip: 192.168.1.31
+          hostnames:
+            - netbird.home.daphnai.com
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: netbird-server
+          image: netbirdio/netbird-server:0.86.1
+          args: ["--config", "/etc/netbird/config.yaml"]
+          envFrom:
+            - secretRef:
+                name: netbird-server
+          ports:
+            - name: http
+              containerPort: 8080
+            # A host port, not a LoadBalancer Service: STUN reports the client's source
+            # address, which k3s's service load balancer can rewrite. The router forwards
+            # UDP 3479 to this host.
+            - name: stun
+              containerPort: 3479
+              hostPort: 3479
+              protocol: UDP
+            - name: health
+              containerPort: 9000
+          # TCP probes: /health on 9000 fails until the public route works, but the owner
+          # account has to be created before that.
+          readinessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: http
+            initialDelaySeconds: 60
+            periodSeconds: 30
+          volumeMounts:
+            - name: config
+              mountPath: /etc/netbird
+              readOnly: true
+            - name: data
+              mountPath: /var/lib/netbird
+            - name: tmp
+              mountPath: /tmp
+          securityContext:
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              memory: 1Gi
+      volumes:
+        - name: config
+          configMap:
+            name: netbird-server
+        # Single-node cluster: data lives on the host. Create it first, owned by UID 1000
+        # (type Directory makes the pod wait rather than start on a root-owned one).
+        - name: data
+          hostPath:
+            path: /home/jthetzel/netbird/data
+            type: Directory
+        - name: tmp
+          emptyDir: {}

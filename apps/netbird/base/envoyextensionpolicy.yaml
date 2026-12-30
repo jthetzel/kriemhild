@@ -1,0 +1,21 @@
+# Turns the gateway-wide Coraza WAF (coraza-waf in apps/envoy-gateway) off for gRPC. Even when
+# it only detects, it holds request headers until body data arrives, and NetBird's signal client
+# sends none until it gets response headers, so clients would never connect. No mergeType: this
+# replaces the gateway policy.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: EnvoyExtensionPolicy
+metadata:
+  name: netbird-grpc-no-waf
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: netbird-grpc
+  dynamicModule:
+    - name: composer
+      filterName: coraza-waf
+      config:
+        directives:
+          - SecRuleEngine Off
