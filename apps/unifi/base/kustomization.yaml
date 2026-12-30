@@ -1,0 +1,21 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - deployment.yaml
+  - mongo.yaml
+  - service.yaml
+  - httproute.yaml
+  - backendtlspolicy.yaml
+  - externalsecret.yaml
+  - networkpolicy.yaml
+configMapGenerator:
+  - name: unifi-db-init
+    files:
+      - init-mongo.sh
+  # The controller's self-signed certificate (public part only), see backendtlspolicy.yaml.
+  - name: unifi-ca
+    files:
+      - ca.crt=unifi-ca.crt
+# BackendTLSPolicy isn't a kind kustomize knows, so tell it where the hashed name goes.
+configurations:
+  - kustomizeconfig.yaml

@@ -1,0 +1,21 @@
+# UniFi serves HTTPS only, with a self-signed certificate (SAN DNS:unifi, expires 2035)
+# from a keystore it generates in /config on first start. After a fresh install (or a new
+# keystore), update unifi-ca.crt:
+#   openssl s_client -connect 192.168.1.31:8443 </dev/null | openssl x509
+apiVersion: gateway.networking.k8s.io/v1
+kind: BackendTLSPolicy
+metadata:
+  name: unifi
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  targetRefs:
+    - group: ""
+      kind: Service
+      name: unifi
+  validation:
+    hostname: unifi
+    caCertificateRefs:
+      - group: ""
+        kind: ConfigMap
+        name: unifi-ca

@@ -1,0 +1,86 @@
+# The controller's database. The name unifi-db is in the URI in system.properties.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: unifi-db
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: unifi-db
+  template:
+    metadata:
+      labels:
+        app: unifi-db
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: mongo
+          # MongoDB 8.0, the newest the controller image lists as supported.
+          image: mongo:8.0@sha256:409c6c0c62512e19f2b24460e17d5114ed147d555ef4b782d72c902cb816c81c
+          env:
+            # Keep the root variables: the image enables --auth only when both are set.
+            - name: MONGO_INITDB_ROOT_USERNAME
+              value: root
+            - name: MONGO_INITDB_ROOT_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: unifi-mongo
+                  key: MONGO_ROOT_PASSWORD
+            # Used by init-mongo.sh, which runs only on an empty database.
+            - name: MONGO_USER
+              value: unifi
+            - name: MONGO_PASS
+              valueFrom:
+                secretKeyRef:
+                  name: unifi-mongo
+                  key: MONGO_PASS
+            - name: MONGO_DBNAME
+              value: unifi
+            - name: MONGO_AUTHSOURCE
+              value: admin
+          ports:
+            - name: mongo
+              containerPort: 27017
+          readinessProbe:
+            tcpSocket:
+              port: mongo
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: mongo
+            initialDelaySeconds: 30
+            periodSeconds: 30
+          volumeMounts:
+            - name: data
+              mountPath: /data/db
+            - name: init
+              mountPath: /docker-entrypoint-initdb.d
+              readOnly: true
+          resources:
+            requests:
+              cpu: 50m
+              memory: 384Mi
+            limits:
+              memory: 1Gi
+      volumes:
+        - name: data
+          hostPath:
+            path: /home/jthetzel/plex/config-unifi-db
+            type: DirectoryOrCreate
+        - name: init
+          configMap:
+            name: unifi-db-init
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: unifi-db
+spec:
+  selector:
+    app: unifi-db
+  ports:
+    - port: 27017
+      targetPort: mongo

@@ -1,0 +1,11 @@
+{
+  "appName": "unifi",
+  "userGivenName": "unifi",
+  "destNamespace": "unifi",
+  "destServer": "https://kubernetes.default.svc",
+  "srcPath": "apps/unifi/overlays/home",
+  "srcRepoURL": "https://github.com/jthetzel/kriemhild.git",
+  "srcTargetRevision": "",
+  "labels": null,
+  "annotations": null
+}

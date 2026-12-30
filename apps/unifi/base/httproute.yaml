@@ -1,0 +1,40 @@
+# The UniFi web UI at https://unifi.home.daphnai.com/, behind the gateway-wide Google
+# sign-in and then UniFi's own login. The mobile app can't do the Google redirect; on the
+# LAN it uses https://192.168.1.31:8443. Devices don't go through the gateway.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: unifi
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+    # Listed on the Homepage dashboard (apps/homepage).
+    gethomepage.dev/enabled: "true"
+    gethomepage.dev/name: "UniFi"
+    gethomepage.dev/group: "Infrastructure"
+    gethomepage.dev/icon: "unifi.png"
+    gethomepage.dev/description: "Network controller"
+    gethomepage.dev/href: "https://unifi.home.daphnai.com/"
+    gethomepage.dev/pod-selector: "app=unifi"
+spec:
+  parentRefs:
+    - name: envoy-gateway
+      namespace: envoy-gateway-system
+  hostnames:
+    - unifi.home.daphnai.com
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      filters:
+        # UniFi rejects WebSockets whose Origin doesn't match its own address.
+        - type: RequestHeaderModifier
+          requestHeaderModifier:
+            remove:
+              - Origin
+      # No overall request timeout: the UI holds WebSockets open.
+      timeouts:
+        request: "0s"
+      backendRefs:
+        - name: unifi
+          port: 8443

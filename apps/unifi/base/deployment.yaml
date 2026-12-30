@@ -1,0 +1,105 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: unifi
+spec:
+  replicas: 1
+  # Ports on the host and one database: never run two pods at once.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: unifi
+  template:
+    metadata:
+      labels:
+        app: unifi
+    spec:
+      # Devices reach the controller on the node's address (inform 8080/tcp, STUN
+      # 3478/udp, discovery 10001/udp), and L2 discovery needs the host network.
+      # NetworkPolicy does not apply to host-network pods.
+      hostNetwork: true
+      dnsPolicy: ClusterFirstWithHostNet
+      automountServiceAccountToken: false
+      initContainers:
+        # On a first start the image gives up on Mongo after about 30s and then sleeps,
+        # so wait here. Mongo listens on the network only after init-mongo.sh has run.
+        - name: wait-for-mongo
+          image: &image lscr.io/linuxserver/unifi-network-application:10.6.111-ls161@sha256:cddabd63d5a1a4f11f476e26e889b679b368131b968047a26d4b81cc3c513f91
+          command:
+            - sh
+            - -c
+            - until nc -z -w1 unifi-db 27017; do sleep 2; done
+      containers:
+        - name: unifi
+          # The image's s6 init starts as root and drops to PUID/PGID.
+          image: *image
+          env:
+            - name: PUID
+              value: "1000"
+            - name: PGID
+              value: "1000"
+            - name: TZ
+              value: Etc/UTC
+            - name: MEM_LIMIT
+              value: "1024"
+            - name: MEM_STARTUP
+              value: "1024"
+            # MONGO_* are read only on a first start, to write system.properties.
+            - name: MONGO_USER
+              value: unifi
+            - name: MONGO_PASS
+              valueFrom:
+                secretKeyRef:
+                  name: unifi-mongo
+                  key: MONGO_PASS
+            - name: MONGO_HOST
+              value: unifi-db
+            - name: MONGO_PORT
+              value: "27017"
+            - name: MONGO_DBNAME
+              value: unifi
+            - name: MONGO_AUTHSOURCE
+              value: admin
+          ports:
+            - name: https
+              containerPort: 8443
+            - name: inform
+              containerPort: 8080
+            - name: stun
+              containerPort: 3478
+              protocol: UDP
+            - name: discovery
+              containerPort: 10001
+              protocol: UDP
+          startupProbe:
+            httpGet:
+              path: /status
+              port: inform
+            periodSeconds: 10
+            failureThreshold: 60
+          readinessProbe:
+            httpGet:
+              path: /status
+              port: inform
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /status
+              port: inform
+            periodSeconds: 30
+          volumeMounts:
+            - name: config
+              mountPath: /config
+          resources:
+            requests:
+              cpu: 100m
+              memory: 1Gi
+            limits:
+              memory: 2Gi
+      # Single-node cluster: config lives on the host.
+      volumes:
+        - name: config
+          hostPath:
+            path: /home/jthetzel/plex/config-unifi
+            type: DirectoryOrCreate
