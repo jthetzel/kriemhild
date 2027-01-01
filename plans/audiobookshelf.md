@@ -93,3 +93,14 @@ Bootstrap (user):
 
 Settings only reach ABS on an Argo CD sync. A changed secret or a hand edit in the UI is not
 corrected until the next sync.
+
+## Addendum: NodePort for access by IP address
+`apps/audiobookshelf/base/service-nodeport.yaml` adds Service `audiobookshelf-nodeport` on node port
+30378, so the Android app can use `http://192.168.1.31:30378/audiobookshelf`. The ClusterIP Service
+and the HTTPRoute are unchanged.
+
+Trade-offs: plain HTTP, and no gateway WAF or access log. LAN use only; do not forward the port.
+Use a local ABS username and password; Google sign-in is set up for `home.daphnai.com`.
+
+Verify after commit, push and Argo CD sync:
+`curl -s -o /dev/null -w '%{http_code}\n' http://192.168.1.31:30378/audiobookshelf/healthcheck` returns 200.
