@@ -9,6 +9,7 @@ resources:
   - securitypolicy-externalsecret.yaml
   - securitypolicy-default-deny.yaml
   - oauth2-httproute.yaml
+  - https-redirect.yaml
 helmCharts:
   - name: gateway-helm
     repo: oci://docker.io/envoyproxy

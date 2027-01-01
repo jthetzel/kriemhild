@@ -26,6 +26,7 @@ metadata:
 spec:
   parentRefs:
     - name: envoy-gateway
+      sectionName: https-apex
   hostnames:
     - home.daphnai.com
   rules:
